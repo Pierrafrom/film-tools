@@ -1,0 +1,237 @@
+{
+  "total_pages": 1,
+  "total_count": 4,
+  "per_page": 50,
+  "page": 1,
+  "data": [
+    {
+      "id": "4549631",
+      "type": "subtitle",
+      "attributes": {
+        "subtitle_id": "4549631",
+        "language": "fr",
+        "download_count": 7892,
+        "new_download_count": 693,
+        "hearing_impaired": false,
+        "hd": false,
+        "fps": 23.976,
+        "votes": 0,
+        "ratings": 0.0,
+        "from_trusted": false,
+        "foreign_parts_only": false,
+        "upload_date": "2004-11-30T00:00:00Z",
+        "ai_translated": false,
+        "nb_cd": 1,
+        "slug": "135640-collateral",
+        "thanks": 1,
+        "machine_translated": false,
+        "release": "Collateral",
+        "comments": "",
+        "legacy_subtitle_id": 135640,
+        "legacy_uploader_id": 47811,
+        "uploader": {
+          "uploader_id": 14005,
+          "name": "Robotmensch (a)",
+          "rank": "bronze member"
+        },
+        "feature_details": {
+          "feature_id": 646086,
+          "feature_type": "Movie",
+          "year": 2004,
+          "title": "Collateral",
+          "movie_name": "2004 - Collatéral",
+          "imdb_id": 369339,
+          "tmdb_id": 1538
+        },
+        "url": "https://www.opensubtitles.com/fr/subtitles/135640-collateral",
+        "related_links": [
+          {
+            "label": "All subtitles for collateral",
+            "url": "https://www.opensubtitles.com/fr/movies/135640-collateral",
+            "img_url": "https://s9.opensubtitles.com/features/6/8/0/646086.jpg"
+          }
+        ],
+        "files": [
+          {
+            "file_id": 4670586,
+            "cd_number": 1,
+            "file_name": "Collateral - French (29_970FPS)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "4555148",
+      "type": "subtitle",
+      "attributes": {
+        "subtitle_id": "4555148",
+        "language": "fr",
+        "download_count": 4392,
+        "new_download_count": 276,
+        "hearing_impaired": false,
+        "hd": true,
+        "fps": 0.0,
+        "votes": 0,
+        "ratings": 0.0,
+        "from_trusted": false,
+        "foreign_parts_only": false,
+        "upload_date": "2011-04-03T23:23:27Z",
+        "ai_translated": false,
+        "nb_cd": 1,
+        "slug": "4156570-melite-collateral-720p",
+        "thanks": 11,
+        "machine_translated": false,
+        "release": "melite-collateral-720p",
+        "comments": "",
+        "legacy_subtitle_id": 4156570,
+        "legacy_uploader_id": 0,
+        "uploader": {
+          "uploader_id": 3282,
+          "name": "os-auto",
+          "rank": "Application Developers"
+        },
+        "feature_details": {
+          "feature_id": 646086,
+          "feature_type": "Movie",
+          "year": 2004,
+          "title": "Collateral",
+          "movie_name": "2004 - Collatéral",
+          "imdb_id": 369339,
+          "tmdb_id": 1538
+        },
+        "url": "https://www.opensubtitles.com/fr/subtitles/4156570-melite-collateral-720p",
+        "related_links": [
+          {
+            "label": "All subtitles for collateral",
+            "url": "https://www.opensubtitles.com/fr/movies/4156570-melite-collateral-720p",
+            "img_url": "https://s4.opensubtitles.com/features/6/8/0/646086.jpg"
+          }
+        ],
+        "files": [
+          {
+            "file_id": 4677272,
+            "cd_number": 1,
+            "file_name": "melite-collateral-720p"
+          }
+        ]
+      }
+    },
+    {
+      "id": "4554673",
+      "type": "subtitle",
+      "attributes": {
+        "subtitle_id": "4554673",
+        "language": "fr",
+        "download_count": 4244,
+        "new_download_count": 177,
+        "hearing_impaired": false,
+        "hd": false,
+        "fps": 25.0,
+        "votes": 0,
+        "ratings": 0.0,
+        "from_trusted": false,
+        "foreign_parts_only": false,
+        "upload_date": "2010-11-03T23:34:43Z",
+        "ai_translated": false,
+        "nb_cd": 1,
+        "slug": "3933233-collateral-2004-dvdrip-xvid",
+        "thanks": 3,
+        "machine_translated": false,
+        "release": "Collateral.2004.DVDRip.XviD",
+        "comments": "",
+        "legacy_subtitle_id": 3933233,
+        "legacy_uploader_id": 1263621,
+        "uploader": {
+          "uploader_id": 55454,
+          "name": "Gautier",
+          "rank": "Trusted member"
+        },
+        "feature_details": {
+          "feature_id": 646086,
+          "feature_type": "Movie",
+          "year": 2004,
+          "title": "Collateral",
+          "movie_name": "2004 - Collateral",
+          "imdb_id": 369339,
+          "tmdb_id": 1538
+        },
+        "url": "https://www.opensubtitles.com/fr/subtitles/3933233-collateral-2004-dvdrip-xvid",
+        "related_links": [
+          {
+            "label": "All subtitles for collateral",
+            "url": "https://www.opensubtitles.com/fr/movies/3933233-collateral-2004-dvdrip-xvid",
+            "img_url": "https://s1.opensubtitles.com/features/6/8/0/646086.jpg"
+          }
+        ],
+        "files": [
+          {
+            "file_id": 4676713,
+            "cd_number": 1,
+            "file_name": "Collateral.2004.DVDRip.XviD.fr"
+          }
+        ]
+      }
+    },
+    {
+      "id": "4547162",
+      "type": "subtitle",
+      "attributes": {
+        "subtitle_id": "4547162",
+        "language": "fr",
+        "download_count": 3116,
+        "new_download_count": 46,
+        "hearing_impaired": false,
+        "hd": false,
+        "fps": 0.0,
+        "votes": 0,
+        "ratings": 0.0,
+        "from_trusted": false,
+        "foreign_parts_only": false,
+        "upload_date": "2005-03-23T04:20:20Z",
+        "ai_translated": false,
+        "nb_cd": 2,
+        "slug": "4547162",
+        "thanks": 0,
+        "machine_translated": false,
+        "release": "Collateral - CD2",
+        "comments": "",
+        "legacy_subtitle_id": 408,
+        "legacy_uploader_id": 37003,
+        "uploader": {
+          "uploader_id": 3296,
+          "name": "kornifex",
+          "rank": "bronze member"
+        },
+        "feature_details": {
+          "feature_id": 646086,
+          "feature_type": "Movie",
+          "year": 2004,
+          "title": "Collateral",
+          "movie_name": "2004 - Collatéral",
+          "imdb_id": 369339,
+          "tmdb_id": 1538
+        },
+        "url": "https://www.opensubtitles.com/fr/subtitles/4547162",
+        "related_links": [
+          {
+            "label": "All subtitles for collateral",
+            "url": "https://www.opensubtitles.com/fr/movies/4547162",
+            "img_url": "https://s4.opensubtitles.com/features/6/8/0/646086.jpg"
+          }
+        ],
+        "files": [
+          {
+            "file_id": 4667527,
+            "cd_number": 1,
+            "file_name": "Collateral - CD1"
+          },
+          {
+            "file_id": 4667533,
+            "cd_number": 2,
+            "file_name": "Collateral - CD2"
+          }
+        ]
+      }
+    }
+  ]
+}

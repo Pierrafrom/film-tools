@@ -10,3 +10,5 @@ Status: specification stage — nothing implemented yet.
 
 - [Spec 001 — fetch, sync, embed, upload](docs/specs/001-fetch-subs/spec.md)
   and its [technical plan](docs/specs/001-fetch-subs/plan.md)
+- [OpenSubtitles REST API — verified behavior](docs/opensubtitles-api.md)
+- [Decisions (ADRs)](docs/decisions/)

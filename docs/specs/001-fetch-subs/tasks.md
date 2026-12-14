@@ -14,9 +14,9 @@ same commit. Common gate after every task:
 
 - [x] T0: Scaffold — pyproject (deps via `uv add`), ruff/mypy/pytest config, pre-commit, `.gitignore`, LICENSE, ADRs, `alass` installed
   - Verify: `uv sync && uv run python -c "import fetch_subs, organize_films, ffsubsync, httpx, pysubs2"` exits 0
-- [ ] T1: Live API spike — record one real login, `infos/user`, `subtitles` search (moviehash + imdb_id, `languages=fr`), `features` search and `download` exchange as fixtures; settle the auth header form; confirm the field names used by `Candidate` and `Quota` (R5, R10, R24)
-  - Files: `tests/live/test_api_spike.py`, `tests/fixtures/opensubtitles/*.json` (secrets and tokens scrubbed)
-  - Verify: `uv run pytest -m live tests/live -p no:cacheprovider --no-cov` passes; `rg -i "password|token" tests/fixtures` shows no secret value; quota spent ≤ 1
+- [x] T1: Live API spike — real login, `infos/user`, `subtitles` (moviehash + imdb_id), `features` and `download` recorded as scrubbed fixtures; findings in `docs/opensubtitles-api.md` (User-Agent without "fetch", Bearer token, sorted params, 20/day reset 23:59:59 UTC) (R5, R10, R24)
+  - Files: `tests/fixtures/opensubtitles/*.json`, `docs/opensubtitles-api.md`
+  - Verify: `rg -i "pedroafrom|eyJ" tests/fixtures` finds nothing; quota spent = 1. A `-m live` smoke test of the real client is added with T12.
 - [ ] T2: Project docs skeleton — project `CLAUDE.md`, `docs/architecture.md` (pipeline diagram, validated Mermaid), `docs/setup.md` (API key, env vars, alass), README quickstart
   - Verify: `uv run mdformat --check README.md CLAUDE.md docs/architecture.md docs/setup.md docs/decisions` passes
 - [ ] T3 [P]: Contract test on reused `organize-films` names (`parse_media_name`, `FilmIdentity.*`, `is_locked_for_writing`, constants, `resolve_library`, `make_stdout_unicode_safe`, `JsonlFormatter`)
@@ -55,7 +55,7 @@ same commit. Common gate after every task:
   - Files: `src/fetch_subs/logging_config.py`, `tests/test_logging.py`
   - Verify: `uv run pytest tests/test_logging.py` passes
 - [ ] T12: `opensubtitles.OpenSubtitlesClient` — login, quota, search with API filters, features, download; 401/406/429/5xx (3 retries, backoff), ≤ 5 req/s, `User-Agent` from package version (R4, R5, R10, R24, NFR)
-  - Files: `src/fetch_subs/opensubtitles.py`, `tests/test_opensubtitles.py`
+  - Files: `src/fetch_subs/opensubtitles.py`, `tests/test_opensubtitles.py`, `tests/live/test_opensubtitles_live.py` (`-m live`, no download)
   - Depends on: T1, T10
   - Verify: `uv run pytest tests/test_opensubtitles.py` passes (httpx `MockTransport` on T1 fixtures)
 - [ ] T13 [P]: `media.MediaProbe` — parse ffprobe JSON: subtitle tracks (language, forced, hearing-impaired by disposition or title), first audio language, duration (R3, R4b)
