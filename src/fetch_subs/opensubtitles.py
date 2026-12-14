@@ -189,8 +189,10 @@ class OpenSubtitlesClient:
         *,
         moviehash: MovieHash | None = None,
         imdb_id: ImdbId | None = None,
+        title: str | None = None,
+        year: str | None = None,
     ) -> list[Candidate]:
-        """Return the French subtitles found by moviehash or IMDb id (first page).
+        """Return French subtitles found by moviehash, IMDb id or title (page 1).
 
         Hearing-impaired and AI-translated results are excluded by the API;
         machine-translated ones are excluded by default (sending the default
@@ -205,6 +207,10 @@ class OpenSubtitlesClient:
             params["moviehash"] = moviehash.value
         if imdb_id is not None:
             params["imdb_id"] = imdb_id.number
+        if title is not None:
+            params["query"] = title.lower()
+        if year is not None:
+            params["year"] = year
         data = self._send("GET", "/subtitles", params=params)
         candidates = [_candidate(item) for item in data.get("data", [])]
         return [candidate for candidate in candidates if candidate is not None]
