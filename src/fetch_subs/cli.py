@@ -1,4 +1,4 @@
-"""Command line: ``fetch-subs [LIBRARY] [--dry-run] [--yes] [--film] [--candidate]``.
+"""Command line: ``fetch-subs [LIBRARY] [options]`` and ``fetch-subs upload``.
 
 Exit codes: 0 success, cancelled or skips only; 1 at least one film
 ``failed``; 2 usage or environment error (spec "Contracts").
@@ -15,7 +15,7 @@ from typing import Protocol, TextIO
 
 from organize_films.cli_common import make_stdout_unicode_safe, resolve_library
 
-from fetch_subs.app import open_session
+from fetch_subs.app import open_exporter, open_session
 from fetch_subs.config import ConfigurationError, Settings
 from fetch_subs.logging_config import configure_logging, log_path
 from fetch_subs.opensubtitles import OpenSubtitlesError
@@ -23,6 +23,7 @@ from fetch_subs.plan import FilmStatus, RunReport
 from fetch_subs.planner import FilmPlan, Plan
 
 EXIT_USAGE = 2
+UPLOAD_COMMAND = "upload"
 _YES = frozenset({"y", "yes", "o", "oui"})
 
 
@@ -42,7 +43,16 @@ class RunSession(Protocol):
         ...
 
 
+class Exporter(Protocol):
+    """What ``fetch-subs upload`` needs (`upload.UploadExporter`)."""
+
+    def export(self, library: Path, film_filter: str | None = None) -> list[Path]:
+        """Write the upload bundles; return their folders."""
+        ...
+
+
 SessionFactory = Callable[[Settings, Path, TextIO], AbstractContextManager[RunSession]]
+ExporterFactory = Callable[[Settings], AbstractContextManager[Exporter]]
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -68,6 +78,22 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="ID",
         help="use this OpenSubtitles file id (needs --film)",
     )
+    return parser
+
+
+def build_upload_parser() -> argparse.ArgumentParser:
+    """Return the argument parser of ``fetch-subs upload`` (R26, R29)."""
+    parser = argparse.ArgumentParser(
+        prog="fetch-subs upload",
+        description="Export corrected and local subtitles for manual upload.",
+    )
+    parser.add_argument(
+        "library",
+        nargs="?",
+        type=Path,
+        help="library root (default: $ORGANIZE_FILMS_LIBRARY)",
+    )
+    parser.add_argument("--film", help='only this film folder, e.g. "Heat (1995)"')
     return parser
 
 
@@ -118,19 +144,50 @@ def _confirm(console: TextIO) -> bool:
     return input().strip().lower() in _YES
 
 
+def _run(
+    session: RunSession,
+    args: argparse.Namespace,
+    confirm: Callable[[TextIO], bool],
+    out: TextIO,
+) -> int:
+    plan = session.plan(args.film, args.candidate)
+    render_plan(plan, out)
+    if args.dry_run or not plan.films:
+        return 0
+    if not args.yes and not confirm(out):
+        out.write("Cancelled.\n")
+        return 0
+    report, remaining = session.apply(plan)
+    session.report(report, remaining)
+    return report.exit_code
+
+
+def _upload(exporter: Exporter, library: Path, film: str | None, out: TextIO) -> int:
+    bundles = exporter.export(library, film)
+    out.writelines(f"  {bundle}\n" for bundle in bundles)
+    out.write(
+        f"{len(bundles)} subtitle(s) exported. Upload them with the official "
+        "OpenSubtitles uploader; info.json holds the hash, size and IMDb id.\n"
+    )
+    return 0
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
     load_settings: Callable[[], Settings] = Settings.from_environment,
     session_factory: SessionFactory = open_session,
+    exporter_factory: ExporterFactory = open_exporter,
     confirm: Callable[[TextIO], bool] = _confirm,
     console: TextIO | None = None,
 ) -> int:
-    """Run the main command and return the process exit code."""
+    """Run ``fetch-subs`` or ``fetch-subs upload``; return the exit code."""
     out = console or sys.stdout
-    parser = build_parser()
-    args = parser.parse_args(argv)
-    if args.candidate is not None and args.film is None:
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    is_upload = arguments[:1] == [UPLOAD_COMMAND]
+    parser = build_upload_parser() if is_upload else build_parser()
+    args = parser.parse_args(arguments[1:] if is_upload else arguments)
+    if not is_upload and args.candidate is not None and args.film is None:
         parser.error("--candidate needs --film")
     library = resolve_library(parser, args.library)
     try:
@@ -142,17 +199,11 @@ def main(
         log_path(settings.state_dir), logging.WARNING, settings.credentials.secrets()
     )
     try:
+        if is_upload:
+            with exporter_factory(settings) as exporter:
+                return _upload(exporter, library, args.film, out)
         with session_factory(settings, library, out) as session:
-            plan = session.plan(args.film, args.candidate)
-            render_plan(plan, out)
-            if args.dry_run or not plan.films:
-                return 0
-            if not args.yes and not confirm(out):
-                out.write("Cancelled.\n")
-                return 0
-            report, remaining = session.apply(plan)
-            session.report(report, remaining)
-            return report.exit_code
+            return _run(session, args, confirm, out)
     except OpenSubtitlesError as error:
         out.write(f"fetch-subs: OpenSubtitles: {error}\n")
         return EXIT_USAGE

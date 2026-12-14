@@ -207,3 +207,32 @@ def test_empty_plan_stops_after_display(tmp_path: Path, library: Path) -> None:
 
     assert code == 0
     assert not session.applied
+
+
+@dataclass
+class FakeExporter:
+    exported: list[tuple[Path, str | None]] = field(default_factory=list)
+
+    def export(self, library: Path, film_filter: str | None = None) -> list[Path]:
+        self.exported.append((library, film_filter))
+        return [library / "bundle"]
+
+
+def test_upload_exports_and_lists_bundles(tmp_path: Path, library: Path) -> None:
+    exporter = FakeExporter()
+    console = io.StringIO()
+
+    @contextmanager
+    def factory(settings: Settings) -> Iterator[FakeExporter]:
+        yield exporter
+
+    code = main(
+        ["upload", str(library), "--film", "Heat (1995)"],
+        load_settings=lambda: _settings(tmp_path),
+        exporter_factory=factory,
+        console=console,
+    )
+
+    assert code == 0
+    assert exporter.exported == [(library, "Heat (1995)")]
+    assert "1 subtitle(s) exported" in console.getvalue()

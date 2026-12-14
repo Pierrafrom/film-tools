@@ -4,11 +4,44 @@ Fetch the best French subtitle for each film of an
 [organize-films](../organize-films) library from OpenSubtitles.com, check and
 fix its sync, embed it in the video, and keep the `.srt` in `Subs/`.
 
-Status: specification stage — nothing implemented yet.
+## Quickstart
+
+```powershell
+uv sync
+uv run fetch-subs "C:\Users\pierr\Videos\Films" --dry-run   # plan only
+uv run fetch-subs "C:\Users\pierr\Videos\Films"             # plan, confirm, apply
+```
+
+Requires `ffmpeg`, `ffprobe`, `alass` on `PATH` and the three
+`OPENSUBTITLES_*` variables: see [setup](docs/setup.md).
+
+## Usage
+
+```text
+fetch-subs [LIBRARY] [--dry-run] [--yes] [--film "Title (Year)"] [--candidate ID]
+fetch-subs upload [LIBRARY] [--film "Title (Year)"]
+```
+
+- `LIBRARY` defaults to `$ORGANIZE_FILMS_LIBRARY`.
+- Films are skipped when their original audio is French or a complete French
+  track is already embedded; a local `Subs/Title (Year).fr.srt` is tried first.
+- At most 3 downloads per film per run, within the daily quota; the rest is
+  reported `pending-quota` for the next day.
+- Nothing is embedded unless the sync check passes; the video is replaced
+  only by a verified copy.
+- Exit codes: 0 success or skips, 1 at least one film failed, 2 usage or
+  environment error.
+- `upload` exports subtitles this tool corrected (and embedded local ones) to
+  `%LOCALAPPDATA%\fetch-subs\upload\` for manual upload.
+- After a run, the `/subs` Claude skill ([skills/subs](skills/subs/SKILL.md))
+  explains failed and pending films and retries them on request.
 
 ## Docs
 
-- [Spec 001 — fetch, sync, embed, upload](docs/specs/001-fetch-subs/spec.md)
-  and its [technical plan](docs/specs/001-fetch-subs/plan.md)
+- [Setup](docs/setup.md) — prerequisites, API account, tests, state directory
+- [Architecture](docs/architecture.md) — modules, pipeline, safety properties
+- [Spec 001 — fetch, sync, embed, upload](docs/specs/001-fetch-subs/spec.md),
+  its [plan](docs/specs/001-fetch-subs/plan.md) and
+  [tasks](docs/specs/001-fetch-subs/tasks.md)
 - [OpenSubtitles REST API — verified behavior](docs/opensubtitles-api.md)
 - [Decisions (ADRs)](docs/decisions/)

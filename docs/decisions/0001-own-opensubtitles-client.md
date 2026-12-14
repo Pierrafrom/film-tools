@@ -16,7 +16,7 @@ third-party apps in 2026.
 1. **subliminal** — mature multi-provider library with its own scoring,
    caching and provider framework. No 2026 release found confirming its
    opensubtitles.com provider; ranking and quota handling are its own.
-2. **Own thin client over `httpx`** — the five or six calls needed
+1. **Own thin client over `httpx`** — the five or six calls needed
    (login, `infos/user`, `subtitles`, `features`, `download`, later upload).
 
 ## Decision

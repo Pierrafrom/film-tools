@@ -8,8 +8,10 @@ from pathlib import Path
 from typing import TextIO
 
 from fetch_subs.config import Settings
+from fetch_subs.library import FilmFolder
 from fetch_subs.media import MediaProbe
 from fetch_subs.mux import Muxer
+from fetch_subs.nfo import ImdbId, read_imdb_id
 from fetch_subs.opensubtitles import OpenSubtitlesClient
 from fetch_subs.pipeline import FilmPipeline, QuotaBudget
 from fetch_subs.plan import RunReport
@@ -17,6 +19,7 @@ from fetch_subs.planner import Plan, Planner
 from fetch_subs.report import ReportWriter
 from fetch_subs.state import StateStore
 from fetch_subs.sync import SyncEngine
+from fetch_subs.upload import UploadExporter
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +55,22 @@ class Session:
         return self.reports.write(
             report, library=self.library, quota_remaining=quota_remaining
         )
+
+
+@contextmanager
+def open_exporter(settings: Settings) -> Iterator[UploadExporter]:
+    """Yield an `UploadExporter` resolving IMDb ids from the nfo, then the API."""
+    with OpenSubtitlesClient(settings.credentials) as client:
+        client.login()
+
+        def resolve(folder: FilmFolder) -> ImdbId | None:
+            from_nfo = read_imdb_id(folder.nfo) if folder.nfo else None
+            if from_nfo is not None or folder.identity is None:
+                return from_nfo
+            return client.find_imdb_id(folder.identity.title, folder.identity.year)
+
+        state_dir = settings.state_dir
+        yield UploadExporter(StateStore(state_dir), state_dir / "upload", resolve)
 
 
 @contextmanager

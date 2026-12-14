@@ -32,18 +32,20 @@ Package `src/fetch_subs/`:
 | `nfo.py` | IMDb id from `Title (Year).nfo` (R4) | `read_imdb_id(nfo) -> ImdbId \| None` |
 | `moviehash.py` | OpenSubtitles 64-bit hash + byte size (R5, R19b) | `compute_moviehash(video) -> MovieHash` |
 | `opensubtitles.py` | REST client: login, `infos/user`, `subtitles`, `features`, `download`; API-side R5 filters (R5, R10, R24) | `OpenSubtitlesClient` (context manager) → `Quota`, `list[Candidate]`, `bytes` |
+| `candidate.py` | Candidate facts, R5 exclusions (incl. forced), film identity by IMDb id | `Candidate` (frozen dataclass) |
 | `ranking.py` | Pool, dedupe, post-filter R5 exclusions, drop tried ids, rank (R5, R6, R8) | `rank_candidates(candidates, quality_tokens, tried_ids) -> list[Candidate]` |
 | `subtitle_file.py` | Decode (charset detection), convert to UTF-8 SRT, SDH ratio (R7) | `load_as_srt(raw) -> SrtDocument`, `hearing_impaired_ratio(doc) -> float` |
 | `sync_worker.py` | Child process: `ffsubsync.run()`, prints one JSON line (ADR 0002) | `python -m fetch_subs.sync_worker <video> <srt_in> <srt_out>` |
 | `sync.py` | Steps (a)/(b)/(c) of R11, 120 s per call, verdict (R11-R13) | `SyncEngine.check(video, srt) -> SyncVerdict` |
 | `mux.py` | Disk check, ffmpeg mux to `*.fetch-subs.tmp.<ext>`, ffprobe verify, `os.replace` (R16-R18) | `Muxer.embed(video, srt) -> MuxOutcome` |
 | `state.py` | `state.json` (attempts, pre-mux hash/size), downloads, originals; atomic writes, never overwrite (R9, R14, R19, R19b) | `StateStore` |
-| `plan.py` | `FilmPlan`, `Plan`, `FilmStatus`, `Reason` with the R22 status mapping | immutable dataclasses / enums |
-| `planner.py` | Read-only: scan, probe, decide, IMDb id, search, rank, quota display (R3, R4, R21) | `Planner.plan(library, film_filter, forced_candidate) -> Plan` |
-| `pipeline.py` | The only writer: per-film apply loop (R8-R21c) | `FilmPipeline.apply(plan) -> RunReport` |
-| `report.py` | Console + `reports/<ts>.json` + `latest.json`; `RunReport.exit_code` (R22, exit codes) | `ReportWriter.write(report)` |
+| `plan.py` | `FilmStatus`, `Reason` with the R22 status mapping, `FilmOutcome`, `RunReport` | immutable dataclasses / enums |
+| `planner.py` | Read-only: scan, probe, decide, IMDb id, search, rank, quota forecast (R3, R4, R21); defines `FilmPlan`, `Plan` | `Planner.plan(library, film_filter, forced_candidate) -> Plan` |
+| `pipeline.py` | The only writer: per-film apply loop (R8-R21c) | `FilmPipeline.apply(film_plan, budget) -> FilmOutcome` |
+| `report.py` | Console + `reports/<ts>.json` + `latest.json`; `RunReport.exit_code` (R22, exit codes) | `ReportWriter.write(report, library=, quota_remaining=) -> Path` |
 | `upload.py` | Selection (R26) and export bundle (R29); API upload added only once Q2 is confirmed | `UploadExporter.export(library, film_filter) -> list[Path]` |
 | `logging_config.py` | JSONL file + console handlers under `<state>/logs/` (R23) | `configure_logging(log_file, console_level)` |
+| `app.py` | Composition root: real adapters behind one login | `open_session(...)`, `open_exporter(settings)` |
 | `cli.py` | argparse: main and `upload`, `--dry-run/--yes/--film/--candidate`, exit codes (R21, R21b) | `main(argv) -> int` |
 
 Outside the package: `skills/subs/SKILL.md` (R25), linked into
