@@ -73,8 +73,8 @@ extend-select = [
 [tool.ruff.lint.per-file-ignores]
 # Test names are descriptive (test_<behavior>_<condition>); no docstring or
 # annotation required, unused fixture arguments are the pytest idiom, and
-# assert is how pytest checks.
-"tests/*" = ["D", "ANN", "ARG", "E501", "S101", "S603", "S607"]
+# assert is how pytest checks; credentials in tests are fake fixtures.
+"tests/*" = ["D", "ANN", "ARG", "E501", "S101", "S105", "S106", "S603", "S607"]
 "__init__.py" = ["D104"]
 
 [tool.ruff.lint.pydocstyle]
