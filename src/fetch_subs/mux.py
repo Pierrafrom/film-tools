@@ -12,9 +12,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Protocol
 
-from fetch_subs.media import MediaInfo, ProbeError
+from fetch_subs.media import MediaInfo, Probe, ProbeError
 from fetch_subs.sync import ProcessRunner, run_process
 
 logger = logging.getLogger(__name__)
@@ -32,14 +31,6 @@ _SUBTITLE_CODEC_BY_EXTENSION = {
     ".mov": "mov_text",
 }
 _DEFAULT_SUBTITLE_CODEC = "srt"
-
-
-class Probe(Protocol):
-    """Anything that reads a video's streams (`MediaProbe` in production)."""
-
-    def probe(self, video: Path) -> MediaInfo:
-        """Return the streams of ``video``."""
-        ...
 
 
 class MuxFailure(StrEnum):

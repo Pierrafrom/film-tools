@@ -10,7 +10,7 @@ import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 FRENCH_CODES = frozenset({"fr", "fre", "fra"})
 UNDETERMINED_CODE = "und"
@@ -25,6 +25,14 @@ _FORCED_TITLE = re.compile(r"\bforc", re.IGNORECASE)
 _SDH_TITLE = re.compile(r"\b(sdh|sme|cc|hi)\b|malentendant", re.IGNORECASE)
 
 Runner = Callable[[list[str]], "subprocess.CompletedProcess[str]"]
+
+
+class Probe(Protocol):
+    """Anything that reads a video's streams (MediaProbe in production)."""
+
+    def probe(self, video: Path) -> "MediaInfo":
+        """Return the streams of `video`."""
+        ...
 
 
 class ProbeError(RuntimeError):
