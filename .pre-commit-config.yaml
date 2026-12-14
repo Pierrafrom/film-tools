@@ -1,0 +1,27 @@
+# Hook revisions pinned by `uv run pre-commit autoupdate` — rerun it to bump.
+# Copied from ../organize-films (same baseline).
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.7
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/executablebooks/mdformat
+    rev: 1.0.0
+    hooks:
+      - id: mdformat
+        additional_dependencies: [mdformat-gfm]
+        # Specs use one-line-per-requirement lists that mdformat would reflow.
+        exclude: ^docs/specs/
+
+  # Local hook: mypy must see the project's real environment (uv run).
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: uv run mypy
+        language: system
+        pass_filenames: false
+        types: [python]

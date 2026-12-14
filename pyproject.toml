@@ -1,0 +1,117 @@
+[project]
+name = "fetch-subs"
+version = "0.1.0"
+description = "Fetch, sync and embed French subtitles for an organize-films library."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Pierre Fromont Boissel" }]
+requires-python = ">=3.11"
+# Managed with `uv add` — never edit by hand without updating uv.lock.
+dependencies = [
+    "charset-normalizer>=3.5.3",
+    "ffsubsync>=0.5.1",
+    "httpx>=0.29.0",
+    "organize-films",
+    "pysubs2>=1.8.1",
+]
+classifiers = [
+    "Environment :: Console",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Multimedia :: Video",
+]
+
+[project.scripts]
+fetch-subs = "fetch_subs.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.8.22,<0.9.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "mdformat>=1.0.0",
+    "mdformat-gfm>=1.0.0",
+    "mypy>=2.4.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.7",
+]
+
+# ---- Ruff: lint + format + imports + modernization, a single tool ----
+# Base: docs.astral.sh/ruff/rules/ — extend-select on top of ruff's default
+# baseline (E4, E7, E9, F), never `select` from scratch. Copied from
+# ../organize-films/pyproject.toml (itself a snapshot of
+# ~/Code/claude-code-config/examples/pyproject.toml as of 2026-09-11); watch
+# github.com/astral-sh/ruff releases for category changes.
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+extend-select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes (dead code, unused imports)
+    "I",        # isort (import sorting)
+    "N",        # pep8-naming
+    "UP",       # pyupgrade (modern syntax)
+    "B",        # bugbear (common bugs)
+    "SIM",      # simplify
+    "C90",      # cyclomatic complexity
+    "ARG",      # unused arguments
+    "RET",      # return consistency
+    "PTH",      # pathlib rather than os.path
+    "LOG",      # logging module best practices
+    "D",        # pydocstyle (Google convention)
+    "TID",      # tidy-imports (bans relative imports)
+    "ANN",      # flake8-annotations (pairs with mypy --strict)
+    "S",        # bandit: subprocess and untrusted-input checks (downloads, ffmpeg calls)
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Test names are descriptive (test_<behavior>_<condition>); no docstring or
+# annotation required, unused fixture arguments are the pytest idiom, and
+# assert is how pytest checks.
+"tests/*" = ["D", "ANN", "ARG", "E501", "S101", "S603", "S607"]
+"__init__.py" = ["D104"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+# ---- Pytest ----
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -m 'not integration and not live' --cov=fetch_subs --cov-report=term-missing --cov-fail-under=80"
+markers = [
+    "integration: needs ffmpeg/ffprobe/alass and a real media clip",
+    "live: calls the real OpenSubtitles API (needs credentials, consumes quota)",
+]
+
+# ---- Mypy: strict baseline (mypy.readthedocs.io/en/stable/config_file.html) ----
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_ignores = true
+warn_unused_configs = true
+files = ["src", "tests"]
+
+# Third-party packages without type information (checked 2026-12-14).
+[[tool.mypy.overrides]]
+module = ["ffsubsync.*", "pysubs2.*"]
+ignore_missing_imports = true
+
+[tool.uv.sources]
+organize-films = { path = "../organize-films", editable = true }

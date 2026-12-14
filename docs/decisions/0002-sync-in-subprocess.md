@@ -1,0 +1,31 @@
+# 0002 — ffsubsync in a worker subprocess, alass as an external binary
+
+- Status: accepted
+- Date: 2026-12-14
+
+## Context
+
+The sync check (spec R11-R13) must time out after 2 minutes per tool run,
+read the measured offset and framerate scale factor reliably, and fall
+back to alass. ffsubsync reports its numbers through logging, not stdout,
+and pulls heavy dependencies (numpy, VAD libraries). alass is GPL-3.0.
+
+## Decision
+
+- ffsubsync runs through its documented library entry point
+  (`ffsubsync.run()`, whose return dict carries `offset_seconds`,
+  `framerate_scale_factor`, `sync_was_successful`) inside
+  `python -m fetch_subs.sync_worker`, a child process that prints one JSON
+  line. The parent enforces the timeout by killing the child.
+- alass is invoked as a separate executable (Windows release binary) with
+  an argument list; it is never linked or vendored.
+- Whatever tool corrected the file, the pass/fail verdict comes from a
+  second ffsubsync measurement (R12), so alass's own output is not parsed.
+
+## Consequences
+
+- Hard timeouts and crash isolation without threads.
+- No log scraping; a breaking change in `run()`'s return dict fails one
+  adapter test.
+- The GPL binary stays a separate program; fetch-subs keeps its own license.
+- `alass` must be installed and on `PATH` (checked at startup, R24).
