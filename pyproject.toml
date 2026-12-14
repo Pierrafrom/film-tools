@@ -110,7 +110,7 @@ files = ["src", "tests"]
 
 # Third-party packages without type information (checked 2026-12-14).
 [[tool.mypy.overrides]]
-module = ["pysubs2.*"]
+module = ["pysubs2.*", "ffsubsync.*"]
 ignore_missing_imports = true
 
 # organize-films is fully annotated (mypy --strict) but ships no py.typed
