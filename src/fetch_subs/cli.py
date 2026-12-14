@@ -1,0 +1,164 @@
+"""Command line: ``fetch-subs [LIBRARY] [--dry-run] [--yes] [--film] [--candidate]``.
+
+Exit codes: 0 success, cancelled or skips only; 1 at least one film
+``failed``; 2 usage or environment error (spec "Contracts").
+"""
+
+import argparse
+import logging
+import sys
+from collections import Counter
+from collections.abc import Callable, Sequence
+from contextlib import AbstractContextManager
+from pathlib import Path
+from typing import Protocol, TextIO
+
+from organize_films.cli_common import make_stdout_unicode_safe, resolve_library
+
+from fetch_subs.app import open_session
+from fetch_subs.config import ConfigurationError, Settings
+from fetch_subs.logging_config import configure_logging, log_path
+from fetch_subs.opensubtitles import OpenSubtitlesError
+from fetch_subs.plan import FilmStatus, RunReport
+from fetch_subs.planner import FilmPlan, Plan
+
+EXIT_USAGE = 2
+_YES = frozenset({"y", "yes", "o", "oui"})
+
+
+class RunSession(Protocol):
+    """What the CLI needs from a logged-in run (`app.Session`)."""
+
+    def plan(self, film: str | None, candidate: int | None) -> Plan:
+        """Build the read-only plan."""
+        ...
+
+    def apply(self, plan: Plan) -> tuple[RunReport, int]:
+        """Apply the plan; return the report and the quota left."""
+        ...
+
+    def report(self, report: RunReport, quota_remaining: int) -> Path:
+        """Print and save the report."""
+        ...
+
+
+SessionFactory = Callable[[Settings, Path, TextIO], AbstractContextManager[RunSession]]
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Return the argument parser of the main command."""
+    parser = argparse.ArgumentParser(
+        prog="fetch-subs",
+        description="Find, sync-check and embed French subtitles from OpenSubtitles.",
+    )
+    parser.add_argument(
+        "library",
+        nargs="?",
+        type=Path,
+        help="library root (default: $ORGANIZE_FILMS_LIBRARY)",
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="plan only, change nothing"
+    )
+    parser.add_argument("--yes", action="store_true", help="apply without asking")
+    parser.add_argument("--film", help='only this film folder, e.g. "Heat (1995)"')
+    parser.add_argument(
+        "--candidate",
+        type=int,
+        metavar="ID",
+        help="use this OpenSubtitles file id (needs --film)",
+    )
+    return parser
+
+
+def _plan_line(film: FilmPlan) -> str:
+    if film.forced_candidate is not None:
+        what = f"forced candidate {film.forced_candidate}"
+    elif film.reusable is not None:
+        what = f"kept download {film.reusable}"
+    else:
+        best = film.candidates[0] if film.candidates else None
+        what = f"{len(film.candidates)} candidate(s)"
+        what += f", best {best.file_id} ({best.release})" if best else ""
+    pending = "  [pending-quota expected]" if film.expects_pending_quota else ""
+    action = film.action.value if film.action else "?"
+    return f"  {action:<17} {film.folder.name}: {what}{pending}"
+
+
+def render_plan(plan: Plan, console: TextIO) -> None:
+    """Print the plan: actionable films one per line, settled ones counted."""
+    actionable = [film for film in plan.films if film.reason is None]
+    settled = [film for film in plan.films if film.reason is not None]
+    console.write(
+        f"Plan: {len(plan.films)} film(s), {plan.quota.remaining}/"
+        f"{plan.quota.allowed} download(s) left today\n"
+    )
+    console.writelines(_plan_line(film) + "\n" for film in actionable)
+    for film in settled:
+        if film.reason is not None and film.reason.status is not FilmStatus.SKIPPED:
+            detail = f" — {film.detail}" if film.detail else ""
+            console.write(f"  {film.reason.value:<17} {film.folder.name}{detail}\n")
+    skipped = Counter(
+        film.reason.value
+        for film in settled
+        if film.reason is not None and film.reason.status is FilmStatus.SKIPPED
+    )
+    if skipped:
+        summary = ", ".join(
+            f"{reason} {count}" for reason, count in sorted(skipped.items())
+        )
+        console.write(f"  skipped: {summary}\n")
+    if plan.leftovers:
+        console.write(f"  {len(plan.leftovers)} interrupted temp file(s) to delete\n")
+
+
+def _confirm(console: TextIO) -> bool:
+    console.write("Apply this plan? [y/N] ")
+    console.flush()
+    return input().strip().lower() in _YES
+
+
+def main(
+    argv: Sequence[str] | None = None,
+    *,
+    load_settings: Callable[[], Settings] = Settings.from_environment,
+    session_factory: SessionFactory = open_session,
+    confirm: Callable[[TextIO], bool] = _confirm,
+    console: TextIO | None = None,
+) -> int:
+    """Run the main command and return the process exit code."""
+    out = console or sys.stdout
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.candidate is not None and args.film is None:
+        parser.error("--candidate needs --film")
+    library = resolve_library(parser, args.library)
+    try:
+        settings = load_settings()
+    except ConfigurationError as error:
+        out.write(f"fetch-subs: {error}\n")
+        return EXIT_USAGE
+    configure_logging(
+        log_path(settings.state_dir), logging.WARNING, settings.credentials.secrets()
+    )
+    try:
+        with session_factory(settings, library, out) as session:
+            plan = session.plan(args.film, args.candidate)
+            render_plan(plan, out)
+            if args.dry_run or not plan.films:
+                return 0
+            if not args.yes and not confirm(out):
+                out.write("Cancelled.\n")
+                return 0
+            report, remaining = session.apply(plan)
+            session.report(report, remaining)
+            return report.exit_code
+    except OpenSubtitlesError as error:
+        out.write(f"fetch-subs: OpenSubtitles: {error}\n")
+        return EXIT_USAGE
+
+
+def entry_point() -> int:
+    """Console-script entry: make the console Unicode-safe, then run `main`."""
+    make_stdout_unicode_safe()
+    return main()
