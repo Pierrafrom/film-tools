@@ -218,7 +218,7 @@ Upload (API upload gated on Q2; until then only R26 and R29 apply)
 ## Non-functional requirements
 
 - Quota: whatever the API reports (20 downloads per 24 h expected for a free logged-in account).
-- API politeness: at most 5 requests/s; `User-Agent` = `fetch-subs v<package version>`.
+- API politeness: at most 5 requests/s; `User-Agent` = `FilmSubs v<package version>` (the API gateway blocks any User-Agent containing "fetch", verified 2026-12-14); query parameters sent sorted and lower-cased (unsorted ones are redirected).
 - Sync: each tool call capped at 2 min (R11), at most 4 calls per subtitle.
 - Mux: no re-encode; transient disk need = one extra copy of the video.
 - Windows first (paths, cp1252 console, case-insensitive filesystem), like `organize-films`.

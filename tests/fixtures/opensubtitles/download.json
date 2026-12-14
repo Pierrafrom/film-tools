@@ -1,0 +1,12 @@
+{
+  "link": "https://www.opensubtitles.com/download/TEST/subfile/example.srt",
+  "file_name": "Collateral - French (29_970FPS).srt",
+  "requests": 1,
+  "remaining": 19,
+  "message": "Your quota will be renewed in 4 hours and 8 minutes (2026-12-14 23:59:59 UTC) ts=1797277880 ",
+  "reset_time": "4 hours and 8 minutes",
+  "reset_time_utc": "2026-12-14T23:59:59.999Z",
+  "uk": "count_uid_1",
+  "uid": 1,
+  "ts": 1797277880
+}

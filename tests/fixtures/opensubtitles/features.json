@@ -1,0 +1,116 @@
+{
+  "data": [
+    {
+      "id": "646086",
+      "type": "feature",
+      "attributes": {
+        "title": "collateral",
+        "original_title": "Collateral",
+        "year": "2004",
+        "subtitles_count": 550,
+        "seasons_count": 0,
+        "subtitles_counts": {
+          "ar": 11,
+          "bg": 15,
+          "bn": 1,
+          "bs": 3,
+          "cs": 40,
+          "da": 4,
+          "de": 9,
+          "el": 13,
+          "en": 41,
+          "es": 23,
+          "et": 9,
+          "eu": 1,
+          "fa": 1,
+          "fi": 12,
+          "fr": 16,
+          "he": 16,
+          "hr": 11,
+          "hu": 10,
+          "id": 1,
+          "is": 6,
+          "it": 8,
+          "ja": 2,
+          "ko": 2,
+          "lt": 1,
+          "lv": 1,
+          "mk": 4,
+          "ms": 2,
+          "nl": 18,
+          "no": 8,
+          "pl": 29,
+          "pt-BR": 22,
+          "pt-PT": 12,
+          "ro": 22,
+          "ru": 7,
+          "sk": 2,
+          "sl": 16,
+          "sq": 1,
+          "sr": 21,
+          "sv": 6,
+          "tr": 33,
+          "uk": 2,
+          "vi": 5,
+          "ze": 1,
+          "zh-CN": 5,
+          "zh-TW": 1
+        },
+        "ai_subtitles_counts": {
+          "nl": 1,
+          "sq": 1
+        },
+        "parent_title": "",
+        "season_number": 0,
+        "episode_number": null,
+        "imdb_id": 369339,
+        "tmdb_id": 1538,
+        "parent_imdb_id": null,
+        "feature_id": "646086",
+        "title_aka": [
+          "Collateral",
+          "Collateral - Väärä aika väärä paikka",
+          "Collatéral",
+          "הנוסע",
+          "Collateral - A halál záloga",
+          "Colateral",
+          "Колатерал",
+          "借刀杀人"
+        ],
+        "feature_type": "Movie",
+        "url": "https://www.opensubtitles.com/en/movies/2004-collateral",
+        "img_url": "https://s7.opensubtitles.com/features/6/8/0/646086.jpg",
+        "seasons": []
+      }
+    },
+    {
+      "id": "517109",
+      "type": "feature",
+      "attributes": {
+        "title": "city of night: the making of 'collateral'",
+        "original_title": "City of Night: The Making of 'Collateral'",
+        "year": "2004",
+        "subtitles_count": 1,
+        "seasons_count": 0,
+        "subtitles_counts": {
+          "cs": 1
+        },
+        "ai_subtitles_counts": {},
+        "parent_title": "",
+        "season_number": 0,
+        "episode_number": null,
+        "imdb_id": 440210,
+        "tmdb_id": 565663,
+        "parent_imdb_id": null,
+        "feature_id": "517109",
+        "title_aka": [
+          "City of Night: The Making of 'Collateral'"
+        ],
+        "feature_type": "Movie",
+        "url": "https://www.opensubtitles.com/en/movies/2004-city-of-night-the-making-of-collateral",
+        "img_url": "https://s6.opensubtitles.com/features/9/0/1/517109.jpg",
+        "seasons": []
+      }
+    }
+  ]
+}

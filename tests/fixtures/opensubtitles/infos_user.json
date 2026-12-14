@@ -1,0 +1,13 @@
+{
+  "data": {
+    "allowed_translations": 1,
+    "allowed_downloads": 20,
+    "level": "Sub leecher",
+    "user_id": 1,
+    "ext_installed": true,
+    "vip": false,
+    "downloads_count": 0,
+    "remaining_downloads": 20,
+    "username": "example-user"
+  }
+}
