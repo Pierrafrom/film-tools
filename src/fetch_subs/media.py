@@ -1,13 +1,34 @@
 """What a video contains, as far as subtitle decisions are concerned.
 
-The value objects here are pure; `MediaProbe` (added with task T13) fills
-them from ``ffprobe`` output.
+The value objects are pure; `parse_ffprobe` builds them from ``ffprobe``
+JSON and `MediaProbe` runs ``ffprobe`` (spec R3, R4b).
 """
 
+import json
+import re
+import subprocess
+from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 FRENCH_CODES = frozenset({"fr", "fre", "fra"})
 UNDETERMINED_CODE = "und"
+PROBE_TIMEOUT_S = 60
+_SHOW_ENTRIES = (
+    "stream=index,codec_type,codec_name"
+    ":stream_tags=language,title"
+    ":stream_disposition=default,forced,hearing_impaired"
+    ":format=duration"
+)
+_FORCED_TITLE = re.compile(r"\bforc", re.IGNORECASE)
+_SDH_TITLE = re.compile(r"\b(sdh|sme|cc|hi)\b|malentendant", re.IGNORECASE)
+
+Runner = Callable[[list[str]], "subprocess.CompletedProcess[str]"]
+
+
+class ProbeError(RuntimeError):
+    """``ffprobe`` failed or produced unreadable output."""
 
 
 def normalize_language(code: str | None) -> str | None:
@@ -48,6 +69,7 @@ class MediaInfo:
     duration_s: float
     audio_languages: tuple[str | None, ...]
     subtitle_tracks: tuple[SubtitleTrack, ...]
+    stream_count: int
 
     @property
     def original_language(self) -> str | None:
@@ -60,3 +82,93 @@ class MediaInfo:
     def has_complete_french_subtitle(self) -> bool:
         """Tell whether a complete French track is already embedded (rule 3)."""
         return any(track.is_complete_french for track in self.subtitle_tracks)
+
+
+def _track(stream: dict[str, Any]) -> SubtitleTrack:
+    tags: dict[str, str] = stream.get("tags") or {}
+    disposition: dict[str, int] = stream.get("disposition") or {}
+    title = tags.get("title", "")
+    return SubtitleTrack(
+        language=normalize_language(tags.get("language")),
+        forced=bool(disposition.get("forced")) or bool(_FORCED_TITLE.search(title)),
+        hearing_impaired=bool(disposition.get("hearing_impaired"))
+        or bool(_SDH_TITLE.search(title)),
+    )
+
+
+def parse_ffprobe(output: str) -> MediaInfo:
+    """Build a `MediaInfo` from ``ffprobe -of json`` output.
+
+    Forced and hearing-impaired flags come from the stream disposition or,
+    as many releases only say it there, from the track title.
+
+    Raises:
+        ProbeError: If the output is not the expected JSON.
+    """
+    try:
+        document = json.loads(output)
+        streams: list[dict[str, Any]] = document["streams"]
+        duration = float(document.get("format", {}).get("duration") or 0.0)
+    except (ValueError, KeyError, TypeError) as error:
+        raise ProbeError(f"unreadable ffprobe output: {error}") from error
+    audio = tuple(
+        (stream.get("tags") or {}).get("language")
+        for stream in streams
+        if stream.get("codec_type") == "audio"
+    )
+    subtitles = tuple(
+        _track(stream) for stream in streams if stream.get("codec_type") == "subtitle"
+    )
+    return MediaInfo(
+        duration_s=duration,
+        audio_languages=audio,
+        subtitle_tracks=subtitles,
+        stream_count=len(streams),
+    )
+
+
+def _run(args: list[str]) -> "subprocess.CompletedProcess[str]":
+    return subprocess.run(  # noqa: S603 — fixed binary, argument list, no shell
+        args,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=PROBE_TIMEOUT_S,
+        check=False,
+    )
+
+
+class MediaProbe:
+    """Read a video's streams with ``ffprobe``."""
+
+    def __init__(self, ffprobe: Path, runner: Runner = _run) -> None:
+        """Bind the probe to an ``ffprobe`` executable.
+
+        Args:
+            ffprobe: Path of the executable.
+            runner: Process runner, injectable for tests.
+        """
+        self._ffprobe = ffprobe
+        self._runner = runner
+
+    def probe(self, video: Path) -> MediaInfo:
+        """Return the streams of ``video``.
+
+        Raises:
+            ProbeError: If ``ffprobe`` fails or its output is unreadable.
+        """
+        args = [
+            str(self._ffprobe),
+            "-v",
+            "error",
+            "-show_entries",
+            _SHOW_ENTRIES,
+            "-of",
+            "json",
+            str(video),
+        ]
+        completed = self._runner(args)
+        if completed.returncode != 0:
+            raise ProbeError(f"ffprobe failed on {video.name}: {completed.stderr}")
+        return parse_ffprobe(completed.stdout)

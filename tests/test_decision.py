@@ -12,7 +12,10 @@ def _media(
     subtitles: tuple[SubtitleTrack, ...] = (),
 ) -> MediaInfo:
     return MediaInfo(
-        duration_s=6000.0, audio_languages=audio, subtitle_tracks=subtitles
+        duration_s=6000.0,
+        audio_languages=audio,
+        subtitle_tracks=subtitles,
+        stream_count=2,
     )
 
 
