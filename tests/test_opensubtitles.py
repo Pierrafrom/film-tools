@@ -160,6 +160,7 @@ def test_search_parses_candidates(client: OpenSubtitlesClient) -> None:
     assert first.uploader == "Robotmensch (a)"
     assert first.moviehash_match is False
     assert first.hearing_impaired is False
+    assert first.imdb_id == 369339
 
 
 def test_search_by_moviehash_marks_matches(
@@ -190,6 +191,60 @@ def test_find_imdb_id_returns_none_when_no_movie_matches(
     client.login()
 
     assert client.find_imdb_id("Collateral", "1950") is None
+
+
+def _features(*movies: tuple[str, str, str, int]) -> httpx.Response:
+    data = [
+        {
+            "attributes": {
+                "feature_type": kind,
+                "title": title,
+                "original_title": title,
+                "year": year,
+                "imdb_id": imdb,
+            }
+        }
+        for kind, title, year, imdb in movies
+    ]
+    return httpx.Response(200, json={"data": data})
+
+
+def test_find_imdb_id_tolerates_a_release_year_gap_for_the_same_title(
+    client: OpenSubtitlesClient, api: FakeApi
+) -> None:
+    api.overrides["GET /api/v1/features"] = [
+        _features(
+            ("Episode", "kwaidan: hoichi", "1986", 1),
+            ("Movie", "kwaidan", "1964", 58279),
+        )
+    ]
+    client.login()
+
+    assert client.find_imdb_id("Kwaidan", "1965") == ImdbId(58279)
+
+
+def test_find_imdb_id_prefers_the_exact_year(
+    client: OpenSubtitlesClient, api: FakeApi
+) -> None:
+    api.overrides["GET /api/v1/features"] = [
+        _features(
+            ("Movie", "dune", "1984", 87182), ("Movie", "other dune", "2021", 1160419)
+        )
+    ]
+    client.login()
+
+    assert client.find_imdb_id("Dune", "2021") == ImdbId(1160419)
+
+
+def test_find_imdb_id_rejects_a_different_title_in_a_nearby_year(
+    client: OpenSubtitlesClient, api: FakeApi
+) -> None:
+    api.overrides["GET /api/v1/features"] = [
+        _features(("Movie", "wild at heart", "1990", 9))
+    ]
+    client.login()
+
+    assert client.find_imdb_id("Days of Being Wild", "1991") is None
 
 
 def test_download_returns_bytes_and_remaining_quota(

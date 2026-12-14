@@ -63,6 +63,21 @@ def test_excluded_kinds_are_filtered_out() -> None:
     assert _ids(rank_candidates([kept, sdh, machine, ai], (), set())) == [1]
 
 
+def test_forced_files_are_filtered_out() -> None:
+    kept = replace(BASE, file_id=1, release="Mandy.2018.1080p.WEBRip")
+    flagged = replace(BASE, file_id=2, foreign_parts_only=True)
+    named = replace(BASE, file_id=3, release="Mandy.2018.WEB-DL.x264 [Forcés]")
+    english = replace(BASE, file_id=4, release="Mandy.2018.FORCED.fr")
+
+    assert _ids(rank_candidates([kept, flagged, named, english], (), set())) == [1]
+
+
+def test_film_identity_requires_the_same_imdb_id() -> None:
+    assert replace(BASE, imdb_id=6998518).matches_film(6998518)
+    assert not replace(BASE, imdb_id=99).matches_film(6998518)
+    assert not BASE.matches_film(6998518)
+
+
 def test_already_tried_ids_are_dropped() -> None:
     first = replace(BASE, file_id=1)
     second = replace(BASE, file_id=2)

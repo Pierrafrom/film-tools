@@ -81,10 +81,15 @@ def test_untagged_first_audio_is_not_french_and_warns(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     with caplog.at_level(logging.WARNING, logger="fetch_subs"):
-        decision = decide(_media(audio=(None,)), is_locked=False, has_local_srt=False)
+        decision = decide(
+            _media(audio=(None,)),
+            is_locked=False,
+            has_local_srt=False,
+            film="Heat (1995)",
+        )
 
     assert decision.action is Action.SOURCE
-    assert "original language unknown" in caplog.text
+    assert "Heat (1995): original language unknown" in caplog.text
 
 
 @pytest.mark.parametrize("audio", [(), ("und",)])

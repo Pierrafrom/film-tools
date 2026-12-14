@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pytest
@@ -34,6 +34,7 @@ def _candidate(file_id: int, release: str = "x", downloads: int = 0) -> Candidat
         hearing_impaired=False,
         machine_translated=False,
         ai_translated=False,
+        imdb_id=369339,
     )
 
 
@@ -135,6 +136,21 @@ def test_source_film_gets_ranked_candidates_from_three_searches(
         {"imdb_id": ImdbId(369339)},
         {"title": "Heat", "year": "1995"},
     ]
+
+
+def test_candidates_of_another_film_are_dropped(
+    build_library: BuildLibrary, state: StateStore
+) -> None:
+    root = build_library(["Heat (1995)/Heat (1995).mkv"])
+    other = replace(_candidate(1), imdb_id=99)
+    same = replace(_candidate(2), imdb_id=369339)
+    unknown = replace(_candidate(3), imdb_id=None)
+
+    [film] = (
+        _planner(FakeSource(results=[other, same, unknown]), state).plan(root).films
+    )
+
+    assert [c.file_id for c in film.candidates] == [2]
 
 
 def test_imdb_id_is_read_from_nfo_first(

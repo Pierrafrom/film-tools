@@ -22,7 +22,7 @@ classifiers = [
 ]
 
 [project.scripts]
-fetch-subs = "fetch_subs.cli:main"
+fetch-subs = "fetch_subs.cli:entry_point"
 
 [build-system]
 requires = ["uv_build>=0.8.22,<0.9.0"]

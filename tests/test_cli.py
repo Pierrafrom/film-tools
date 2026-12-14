@@ -1,0 +1,209 @@
+import io
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import TextIO
+
+import pytest
+
+from fetch_subs.candidate import Candidate
+from fetch_subs.cli import EXIT_USAGE, main
+from fetch_subs.config import Binaries, ConfigurationError, Credentials, Settings
+from fetch_subs.decision import Action
+from fetch_subs.library import FilmFolder
+from fetch_subs.opensubtitles import AuthenticationError, Quota
+from fetch_subs.plan import FilmOutcome, Reason, RunReport
+from fetch_subs.planner import FilmPlan, Plan
+
+
+def _settings(tmp_path: Path) -> Settings:
+    return Settings(
+        credentials=Credentials(api_key="k", username="u", password="p"),
+        binaries=Binaries(Path("ffmpeg"), Path("ffprobe"), Path("alass")),
+        state_dir=tmp_path / "state",
+    )
+
+
+def _candidate() -> Candidate:
+    return Candidate(
+        4670586, "Heat.1995.1080p", False, False, 10, 0.0, "up", False, False, False
+    )
+
+
+def _plan(tmp_path: Path) -> Plan:
+    def folder(name: str) -> FilmFolder:
+        return FilmFolder(name, tmp_path / name, None)
+
+    return Plan(
+        films=(
+            FilmPlan(
+                folder("Heat (1995)"), action=Action.SOURCE, candidates=(_candidate(),)
+            ),
+            FilmPlan(
+                folder("Alien (1979)"), action=Action.SOURCE, expects_pending_quota=True
+            ),
+            FilmPlan(folder("Climax (2018)"), reason=Reason.ORIGINAL_FRENCH),
+            FilmPlan(
+                folder("Zodiac (2007)"), reason=Reason.NOT_FOUND, detail="no IMDb id"
+            ),
+        ),
+        quota=Quota(remaining=1, allowed=20),
+        leftovers=(tmp_path / "x.fetch-subs.tmp.mkv",),
+    )
+
+
+@dataclass
+class FakeSession:
+    plan_result: Plan
+    outcome: Reason = Reason.EMBEDDED
+    plan_error: Exception | None = None
+    planned: list[tuple[str | None, int | None]] = field(default_factory=list)
+    applied: bool = False
+    reported: bool = False
+
+    def plan(self, film: str | None, candidate: int | None) -> Plan:
+        if self.plan_error is not None:
+            raise self.plan_error
+        self.planned.append((film, candidate))
+        return self.plan_result
+
+    def apply(self, plan: Plan) -> tuple[RunReport, int]:
+        self.applied = True
+        return RunReport([FilmOutcome("Heat (1995)", self.outcome)]), 0
+
+    def report(self, report: RunReport, quota_remaining: int) -> Path:
+        self.reported = True
+        return Path("report.json")
+
+
+@pytest.fixture
+def library(tmp_path: Path) -> Path:
+    path = tmp_path / "Films"
+    path.mkdir()
+    return path
+
+
+def _run(
+    tmp_path: Path,
+    session: FakeSession,
+    *args: str,
+    answer: bool = True,
+    settings_error: bool = False,
+) -> tuple[int, str]:
+    console = io.StringIO()
+
+    def load() -> Settings:
+        if settings_error:
+            raise ConfigurationError("missing: OPENSUBTITLES_API_KEY")
+        return _settings(tmp_path)
+
+    @contextmanager
+    def factory(
+        settings: Settings, library: Path, out: TextIO
+    ) -> Iterator[FakeSession]:
+        yield session
+
+    code = main(
+        list(args),
+        load_settings=load,
+        session_factory=factory,
+        confirm=lambda _: answer,
+        console=console,
+    )
+    return code, console.getvalue()
+
+
+def test_dry_run_prints_plan_and_applies_nothing(tmp_path: Path, library: Path) -> None:
+    session = FakeSession(_plan(tmp_path))
+
+    code, out = _run(tmp_path, session, str(library), "--dry-run")
+
+    assert code == 0
+    assert not session.applied
+    assert "1/20 download(s) left today" in out
+    assert "Heat (1995): 1 candidate(s), best 4670586 (Heat.1995.1080p)" in out
+    assert "Alien (1979): 0 candidate(s)  [pending-quota expected]" in out
+    assert "not-found         Zodiac (2007) — no IMDb id" in out
+    assert "skipped: original-french 1" in out
+    assert "1 interrupted temp file(s) to delete" in out
+
+
+def test_yes_applies_and_reports(tmp_path: Path, library: Path) -> None:
+    session = FakeSession(_plan(tmp_path))
+
+    code, _ = _run(tmp_path, session, str(library), "--yes")
+
+    assert code == 0
+    assert session.applied
+    assert session.reported
+
+
+def test_refused_confirmation_cancels(tmp_path: Path, library: Path) -> None:
+    session = FakeSession(_plan(tmp_path))
+
+    code, out = _run(tmp_path, session, str(library), answer=False)
+
+    assert code == 0
+    assert "Cancelled." in out
+    assert not session.applied
+
+
+def test_failed_film_exits_1(tmp_path: Path, library: Path) -> None:
+    session = FakeSession(_plan(tmp_path), outcome=Reason.SYNC_FAILED)
+
+    code, _ = _run(tmp_path, session, str(library), "--yes")
+
+    assert code == 1
+
+
+def test_missing_configuration_exits_2(tmp_path: Path, library: Path) -> None:
+    code, out = _run(
+        tmp_path, FakeSession(_plan(tmp_path)), str(library), settings_error=True
+    )
+
+    assert code == EXIT_USAGE
+    assert "OPENSUBTITLES_API_KEY" in out
+
+
+def test_api_error_exits_2(tmp_path: Path, library: Path) -> None:
+    session = FakeSession(_plan(tmp_path), plan_error=AuthenticationError("401"))
+
+    code, out = _run(tmp_path, session, str(library))
+
+    assert code == EXIT_USAGE
+    assert "OpenSubtitles" in out
+
+
+def test_film_and_candidate_reach_the_planner(tmp_path: Path, library: Path) -> None:
+    session = FakeSession(_plan(tmp_path))
+
+    _run(
+        tmp_path,
+        session,
+        str(library),
+        "--film",
+        "Heat (1995)",
+        "--candidate",
+        "42",
+        "--dry-run",
+    )
+
+    assert session.planned == [("Heat (1995)", 42)]
+
+
+def test_candidate_without_film_is_a_usage_error(tmp_path: Path, library: Path) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        _run(tmp_path, FakeSession(_plan(tmp_path)), str(library), "--candidate", "42")
+
+    assert exit_info.value.code == EXIT_USAGE
+
+
+def test_empty_plan_stops_after_display(tmp_path: Path, library: Path) -> None:
+    empty = Plan(films=(), quota=Quota(20, 20), leftovers=())
+    session = FakeSession(empty)
+
+    code, _ = _run(tmp_path, session, str(library), "--yes")
+
+    assert code == 0
+    assert not session.applied

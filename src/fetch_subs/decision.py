@@ -32,13 +32,16 @@ class Decision:
     reason: Reason | None = None
 
 
-def decide(media: MediaInfo, *, is_locked: bool, has_local_srt: bool) -> Decision:
+def decide(
+    media: MediaInfo, *, is_locked: bool, has_local_srt: bool, film: str = ""
+) -> Decision:
     """Apply the spec's decision rules to one video.
 
     Args:
         media: Streams of the video.
         is_locked: Whether another process still writes the file (rule 1).
         has_local_srt: Whether ``Subs/Title (Year).fr.srt`` exists (rule 4).
+        film: Film folder name, only used to make the R4b warning readable.
 
     Returns:
         The first matching rule's action.
@@ -47,8 +50,11 @@ def decide(media: MediaInfo, *, is_locked: bool, has_local_srt: bool) -> Decisio
         return Decision(Action.SKIP, Reason.LOCKED)
     if media.original_language is None:
         logger.warning(
-            "original language unknown, treated as not French",
-            extra={"ctx": {"audio_languages": list(media.audio_languages)}},
+            "%s: original language unknown, treated as not French",
+            film or "video",
+            extra={
+                "ctx": {"film": film, "audio_languages": list(media.audio_languages)}
+            },
         )
     elif is_french(media.original_language):
         return Decision(Action.SKIP, Reason.ORIGINAL_FRENCH)

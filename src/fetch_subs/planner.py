@@ -167,6 +167,7 @@ class Planner:
             media,
             is_locked=self._is_locked(folder.video),
             has_local_srt=folder.local_srt is not None,
+            film=folder.name,
         )
         logger.info(
             "decision",
@@ -196,7 +197,9 @@ class Planner:
             *self._source.search(title=title, year=year),
         ]
         ranked = rank_candidates(
-            found, folder.quality.split(), self._state.tried_ids(folder.name)
+            [c for c in found if c.matches_film(imdb_id.number)],
+            folder.quality.split(),
+            self._state.tried_ids(folder.name),
         )
         planned = replace(
             settled, moviehash=moviehash, imdb_id=imdb_id, candidates=tuple(ranked)

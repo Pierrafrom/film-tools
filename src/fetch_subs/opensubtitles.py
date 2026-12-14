@@ -28,6 +28,7 @@ LANGUAGE = "fr"
 MIN_REQUEST_INTERVAL_S = 0.2
 RETRY_DELAYS_S = (1.0, 2.0, 4.0)
 TIMEOUT_S = 30.0
+YEAR_TOLERANCE = 2
 _TRANSIENT_STATUSES = frozenset({429, 500, 502, 503, 504})
 
 Json = dict[str, Any]
@@ -71,12 +72,28 @@ def user_agent() -> str:
     return f"{PRODUCT_NAME} v{version('fetch-subs')}"
 
 
+def _same_title(movie: Json, title: str) -> bool:
+    wanted = title.casefold()
+    names = (movie.get("title"), movie.get("original_title"))
+    return any(str(name).casefold() == wanted for name in names if name)
+
+
+def _years_apart(movie: Json, year: str) -> bool:
+    """Tell whether ``movie`` is within `YEAR_TOLERANCE` years of ``year``."""
+    try:
+        return abs(int(movie.get("year") or 0) - int(year)) <= YEAR_TOLERANCE
+    except ValueError:
+        return False
+
+
 def _candidate(item: Json) -> Candidate | None:
     attributes: Json = item.get("attributes", {})
     files = attributes.get("files") or []
     if not files:
         return None
     uploader: Json = attributes.get("uploader") or {}
+    feature: Json = attributes.get("feature_details") or {}
+    imdb = feature.get("imdb_id")
     return Candidate(
         file_id=int(files[0]["file_id"]),
         release=str(attributes.get("release") or ""),
@@ -88,6 +105,8 @@ def _candidate(item: Json) -> Candidate | None:
         hearing_impaired=bool(attributes.get("hearing_impaired", False)),
         machine_translated=bool(attributes.get("machine_translated", False)),
         ai_translated=bool(attributes.get("ai_translated", False)),
+        imdb_id=int(imdb) if imdb else None,
+        foreign_parts_only=bool(attributes.get("foreign_parts_only", False)),
     )
 
 
@@ -174,14 +193,26 @@ class OpenSubtitlesClient:
         )
 
     def find_imdb_id(self, title: str, year: str) -> ImdbId | None:
-        """Return the IMDb id of the movie ``title`` released in ``year``, if found."""
-        params = {"query": title.lower(), "year": year}
-        for item in self._send("GET", "/features", params=params).get("data", []):
-            attributes: Json = item.get("attributes", {})
-            same_year = str(attributes.get("year")) == year
-            if same_year and attributes.get("feature_type") == "Movie":
-                imdb = attributes.get("imdb_id")
-                return ImdbId(int(imdb)) if imdb else None
+        """Return the IMDb id of the movie ``title`` from ``year``, if found.
+
+        A movie of exactly that year wins. Otherwise a movie with exactly the
+        same title up to `YEAR_TOLERANCE` years away is accepted: festival
+        and release years differ (``Kwaidan`` 1964 vs 1965). The year is not
+        sent as a filter for that reason.
+        """
+        movies = [
+            item.get("attributes", {})
+            for item in self._send(
+                "GET", "/features", params={"query": title.lower()}
+            ).get("data", [])
+            if item.get("attributes", {}).get("feature_type") == "Movie"
+        ]
+        exact = [m for m in movies if str(m.get("year")) == year]
+        near = [m for m in movies if _same_title(m, title) and _years_apart(m, year)]
+        for movie in exact or near:
+            imdb = movie.get("imdb_id")
+            if imdb:
+                return ImdbId(int(imdb))
         return None
 
     def search(

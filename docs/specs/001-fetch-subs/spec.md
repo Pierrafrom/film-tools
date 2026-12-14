@@ -77,8 +77,10 @@ Selection
   the matching rule's reason for every skipped video.
 - R4: The system shall determine a film's IMDb id from the `imdb`
   unique id of `Title (Year).nfo` next to the video if present, else from
-  an OpenSubtitles feature search by title and year; IF none is found THEN
-  the film is `failed`, reason `not-found`.
+  an OpenSubtitles feature search by title (a movie of the same year, else
+  one with exactly the same title at most 2 years away, since release and
+  festival years differ); IF none is found THEN the film is `failed`,
+  reason `not-found`.
 - R4b: The system shall take a film's original language from the language
   tag of the video's first audio stream (in this library the original
   version is conventionally track 1); IF that tag is missing or `und` THEN
@@ -87,8 +89,10 @@ Selection
 Sourcing
 - R5: The system shall search OpenSubtitles by moviehash, by IMDb id and by
   title and year, French only, excluding results flagged hearing-impaired,
-  machine-translated or AI-translated, and pool all results into one
-  deduplicated candidate list per film.
+  machine-translated, AI-translated or forced (`foreign_parts_only`, or a
+  release name marked forced/forcé), keep only results attached to the
+  film's IMDb id (title search returns other films and unattached files),
+  and pool all results into one deduplicated candidate list per film.
 - R6: The system shall rank candidates in strict lexicographic order:
   moviehash match, number of quality tokens of the local video name
   (`[1080p BluRay x264]`, the original release name being gone after
