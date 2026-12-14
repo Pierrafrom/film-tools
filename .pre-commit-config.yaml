@@ -13,8 +13,9 @@ repos:
     hooks:
       - id: mdformat
         additional_dependencies: [mdformat-gfm]
-        # Specs use one-line-per-requirement lists that mdformat would reflow.
-        exclude: ^docs/specs/
+        # Specs use one-line-per-requirement lists that mdformat would reflow;
+        # skills start with YAML frontmatter that mdformat-gfm rewrites.
+        exclude: ^(docs/specs/|skills/)
 
   # Local hook: mypy must see the project's real environment (uv run).
   - repo: local
