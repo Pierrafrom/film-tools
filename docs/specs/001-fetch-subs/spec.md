@@ -121,7 +121,8 @@ Sync
   produced a correction, an ffsubsync measurement of that corrected file;
   (c) otherwise, or IF (b) fails, an alass correction followed by an
   ffsubsync measurement of alass's output. Each tool call is capped at
-  2 min; a call that times out or errors counts as a failed step.
+  5 min (2 min was too short for 8 GB DTS-HD files); a call that times out
+  or errors counts as a failed step and is logged as a WARNING.
 - R12: A subtitle passes WHEN one of the measurements above reports an
   absolute offset of at most 150 ms and no framerate scaling on the file
   that will be kept. IF ffsubsync cannot measure the film at all THEN the
@@ -223,7 +224,7 @@ Upload (API upload gated on Q2; until then only R26 and R29 apply)
 
 - Quota: whatever the API reports (20 downloads per 24 h expected for a free logged-in account).
 - API politeness: at most 5 requests/s; `User-Agent` = `FilmSubs v<package version>` (the API gateway blocks any User-Agent containing "fetch", verified 2026-12-14); query parameters sent sorted and lower-cased (unsorted ones are redirected).
-- Sync: each tool call capped at 2 min (R11), at most 4 calls per subtitle.
+- Sync: each tool call capped at 5 min (R11), at most 4 calls per subtitle.
 - Mux: no re-encode; transient disk need = one extra copy of the video.
 - Windows first (paths, cp1252 console, case-insensitive filesystem), like `organize-films`.
 - Python 3.11+, uv-managed; runtime dependencies allowed.

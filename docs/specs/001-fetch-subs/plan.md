@@ -36,7 +36,7 @@ Package `src/fetch_subs/`:
 | `ranking.py` | Pool, dedupe, post-filter R5 exclusions, drop tried ids, rank (R5, R6, R8) | `rank_candidates(candidates, quality_tokens, tried_ids) -> list[Candidate]` |
 | `subtitle_file.py` | Decode (charset detection), convert to UTF-8 SRT, SDH ratio (R7) | `load_as_srt(raw) -> SrtDocument`, `hearing_impaired_ratio(doc) -> float` |
 | `sync_worker.py` | Child process: `ffsubsync.run()`, prints one JSON line (ADR 0002) | `python -m fetch_subs.sync_worker <video> <srt_in> <srt_out>` |
-| `sync.py` | Steps (a)/(b)/(c) of R11, 120 s per call, verdict (R11-R13) | `SyncEngine.check(video, srt) -> SyncVerdict` |
+| `sync.py` | Steps (a)/(b)/(c) of R11, 300 s per call, verdict (R11-R13) | `SyncEngine.check(video, srt) -> SyncVerdict` |
 | `mux.py` | Disk check, ffmpeg mux to `*.fetch-subs.tmp.<ext>`, ffprobe verify, `os.replace` (R16-R18) | `Muxer.embed(video, srt) -> MuxOutcome` |
 | `state.py` | `state.json` (attempts, pre-mux hash/size), downloads, originals; atomic writes, never overwrite (R9, R14, R19, R19b) | `StateStore` |
 | `plan.py` | `FilmStatus`, `Reason` with the R22 status mapping, `FilmOutcome`, `RunReport` | immutable dataclasses / enums |
@@ -114,7 +114,7 @@ New runtime dependencies (installed 2026-12-14): `httpx` 0.29, `ffsubsync`
   is defensive, unknown shapes logged at WARNING.
 - Auth header form (`Authorization: Bearer <token>` vs raw token) -> settled by the spike.
 - ffsubsync numbers only in logs -> use `run()`'s return dict (ADR 0002).
-- Hangs -> 120 s kill per call; at most 4 calls per subtitle.
+- Hangs -> 300 s kill per call; at most 4 calls per subtitle.
 - Multi-GB remux -> disk check, verification, single `os.replace` (ADR 0003).
 - Coupling to `organize-films` -> only the names above; `tests/test_organize_films_contract.py`.
 - Quota burn -> downloads persisted and never repeated (R9); `dev_mode` unused.

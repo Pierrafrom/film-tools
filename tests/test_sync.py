@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from fetch_subs.sync import Measurement, SyncEngine
+from fetch_subs.sync import CALL_TIMEOUT_S, Measurement, SyncEngine
 
 VIDEO = Path("film.mkv")
 
@@ -117,6 +117,22 @@ def test_alass_output_failing_the_check_fails(tmp_path: Path, srt: Path) -> None
     assert verdict.passed is False
     assert verdict.kept is None
     assert verdict.measurements[1].error == "timeout"
+
+
+def test_timeout_is_logged_as_warning(
+    tmp_path: Path, srt: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    fake = FakeTools(["timeout"])
+
+    with caplog.at_level("WARNING", logger="fetch_subs"):
+        _engine(tmp_path, fake).check(VIDEO, srt)
+
+    assert "sync measurement failed" in caplog.text
+    assert "timeout" in caplog.text
+
+
+def test_default_timeout_allows_large_files() -> None:
+    assert CALL_TIMEOUT_S >= 300
 
 
 def test_alass_crash_fails(tmp_path: Path, srt: Path) -> None:
