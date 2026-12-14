@@ -25,7 +25,8 @@ logger = logging.getLogger(__name__)
 
 TOLERANCE_S = 0.150
 SCALE_TOLERANCE = 1e-6
-CALL_TIMEOUT_S = 120.0
+# 8 GB DTS-HD videos need ~90 s idle and more under load (2026-12-14 run).
+CALL_TIMEOUT_S = 300.0
 WORKER_MODULE = "fetch_subs.sync_worker"
 
 Kept = Literal["original", "ffsubsync", "alass"]
@@ -141,14 +142,23 @@ class SyncEngine:
             lines = [line for line in completed.stdout.splitlines() if line.strip()]
             payload = json.loads(lines[-1])
         except subprocess.TimeoutExpired:
-            return Measurement(step, None, None, "timeout")
+            return self._failed(step, video, "timeout")
         except (IndexError, ValueError) as error:
-            return Measurement(step, None, None, f"worker output unreadable: {error}")
+            return self._failed(step, video, f"worker output unreadable: {error}")
         measurement = Measurement(
             step, payload.get("offset_s"), payload.get("scale"), payload.get("error")
         )
         logger.info("sync measurement", extra={"ctx": {"step": step, **payload}})
         return measurement
+
+    @staticmethod
+    def _failed(step: Literal["a", "b", "c"], video: Path, error: str) -> Measurement:
+        logger.warning(
+            "sync measurement failed: %s",
+            error,
+            extra={"ctx": {"step": step, "video": video.name, "error": error}},
+        )
+        return Measurement(step, None, None, error)
 
     def _run_alass(self, video: Path, subtitle: Path, output: Path) -> bool:
         args = [str(self._alass), str(video), str(subtitle), str(output)]

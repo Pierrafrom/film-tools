@@ -5,7 +5,7 @@
 
 ## Context
 
-The sync check (spec R11-R13) must time out after 2 minutes per tool run,
+The sync check (spec R11-R13) must time out after 5 minutes per tool run (raised from 2 on 2026-12-14),
 read the measured offset and framerate scale factor reliably, and fall
 back to alass. ffsubsync reports its numbers through logging, not stdout,
 and pulls heavy dependencies (numpy, VAD libraries). alass is GPL-3.0.
