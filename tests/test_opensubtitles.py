@@ -138,6 +138,18 @@ def test_search_by_imdb_sends_sorted_normalized_params(
     assert len(candidates) == 4
 
 
+def test_search_by_title_and_year_sends_lowercase_query(
+    client: OpenSubtitlesClient, api: FakeApi
+) -> None:
+    client.login()
+
+    client.search(title="Collateral", year="2004")
+
+    params = api.requests[-1].url.params
+    assert (params["query"], params["year"]) == ("collateral", "2004")
+    assert list(params) == sorted(params)
+
+
 def test_search_parses_candidates(client: OpenSubtitlesClient) -> None:
     client.login()
 
