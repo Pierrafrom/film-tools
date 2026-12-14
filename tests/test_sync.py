@@ -1,0 +1,162 @@
+import json
+import subprocess
+from collections.abc import Sequence
+from pathlib import Path
+
+import pytest
+
+from fetch_subs.sync import Measurement, SyncEngine
+
+VIDEO = Path("film.mkv")
+
+
+class FakeTools:
+    """Play the worker and alass from scripted results, writing their outputs."""
+
+    def __init__(
+        self,
+        measurements: Sequence[dict[str, object] | str],
+        alass_ok: bool = True,
+    ) -> None:
+        self._measurements = list(measurements)
+        self._alass_ok = alass_ok
+        self.calls: list[list[str]] = []
+
+    def __call__(
+        self, args: list[str], timeout: float
+    ) -> subprocess.CompletedProcess[str]:
+        self.calls.append(args)
+        if args[0] == "alass":
+            if self._alass_ok:
+                Path(args[3]).write_text("alass output", encoding="utf-8")
+            return subprocess.CompletedProcess(args, 0 if self._alass_ok else 1, "", "")
+        result = self._measurements.pop(0)
+        if result == "timeout":
+            raise subprocess.TimeoutExpired(args, timeout)
+        assert isinstance(result, dict)
+        if result.get("ok"):
+            Path(args[-1]).write_text("corrected", encoding="utf-8")
+        return subprocess.CompletedProcess(args, 0, json.dumps(result) + "\n", "")
+
+    @property
+    def tools(self) -> list[str]:
+        return ["alass" if call[0] == "alass" else "ffsubsync" for call in self.calls]
+
+
+def _measure(offset: float, scale: float = 1.0) -> dict[str, object]:
+    return {"ok": True, "offset_s": offset, "scale": scale, "error": None}
+
+
+FAILED: dict[str, object] = {
+    "ok": False,
+    "offset_s": None,
+    "scale": None,
+    "error": "no speech",
+}
+
+
+def _engine(tmp_path: Path, fake: FakeTools) -> SyncEngine:
+    return SyncEngine(Path("alass"), tmp_path / "work", runner=fake, python="python")
+
+
+@pytest.fixture
+def srt(tmp_path: Path) -> Path:
+    path = tmp_path / "in.srt"
+    path.write_text("original", encoding="utf-8")
+    return path
+
+
+def test_in_sync_subtitle_is_kept_unchanged(tmp_path: Path, srt: Path) -> None:
+    fake = FakeTools([_measure(0.08)])
+
+    verdict = _engine(tmp_path, fake).check(VIDEO, srt)
+
+    assert verdict.passed is True
+    assert verdict.kept == "original"
+    assert verdict.output is None
+    assert fake.tools == ["ffsubsync"]
+
+
+def test_offset_subtitle_is_corrected_and_rechecked(tmp_path: Path, srt: Path) -> None:
+    fake = FakeTools([_measure(2.5), _measure(0.02)])
+
+    verdict = _engine(tmp_path, fake).check(VIDEO, srt)
+
+    assert verdict.passed is True
+    assert verdict.kept == "ffsubsync"
+    assert verdict.output is not None
+    assert verdict.output.read_text(encoding="utf-8") == "corrected"
+    assert [m.step for m in verdict.measurements] == ["a", "b"]
+
+
+def test_framerate_scaling_needs_correction(tmp_path: Path, srt: Path) -> None:
+    fake = FakeTools([_measure(0.0, scale=1.0427), _measure(0.0)])
+
+    verdict = _engine(tmp_path, fake).check(VIDEO, srt)
+
+    assert verdict.kept == "ffsubsync"
+
+
+def test_alass_is_tried_when_ffsubsync_correction_fails(
+    tmp_path: Path, srt: Path
+) -> None:
+    fake = FakeTools([_measure(3.0), _measure(0.9), _measure(0.05)])
+
+    verdict = _engine(tmp_path, fake).check(VIDEO, srt)
+
+    assert verdict.passed is True
+    assert verdict.kept == "alass"
+    assert fake.tools == ["ffsubsync", "ffsubsync", "alass", "ffsubsync"]
+
+
+def test_alass_output_failing_the_check_fails(tmp_path: Path, srt: Path) -> None:
+    fake = FakeTools([_measure(3.0), "timeout", _measure(0.4)])
+
+    verdict = _engine(tmp_path, fake).check(VIDEO, srt)
+
+    assert verdict.passed is False
+    assert verdict.kept is None
+    assert verdict.measurements[1].error == "timeout"
+
+
+def test_alass_crash_fails(tmp_path: Path, srt: Path) -> None:
+    fake = FakeTools([_measure(3.0), _measure(0.9)], alass_ok=False)
+
+    verdict = _engine(tmp_path, fake).check(VIDEO, srt)
+
+    assert verdict.passed is False
+    assert fake.tools == ["ffsubsync", "ffsubsync", "alass"]
+
+
+def test_film_ffsubsync_cannot_measure_fails_without_alass(
+    tmp_path: Path, srt: Path
+) -> None:
+    fake = FakeTools([FAILED])
+
+    verdict = _engine(tmp_path, fake).check(VIDEO, srt)
+
+    assert verdict.passed is False
+    assert fake.tools == ["ffsubsync"]
+
+
+def test_worker_is_called_with_the_python_module(tmp_path: Path, srt: Path) -> None:
+    fake = FakeTools([_measure(0.0)])
+
+    _engine(tmp_path, fake).check(VIDEO, srt)
+
+    assert fake.calls[0][:3] == ["python", "-m", "fetch_subs.sync_worker"]
+    assert fake.calls[0][3:5] == [str(VIDEO), str(srt)]
+
+
+@pytest.mark.parametrize(
+    ("offset", "scale", "passes"),
+    [(0.15, 1.0, True), (-0.15, 1.0, True), (0.151, 1.0, False), (0.0, 1.001, False)],
+)
+def test_measurement_threshold(offset: float, scale: float, passes: bool) -> None:
+    measurement = Measurement(step="a", offset_s=offset, scale=scale, error=None)
+
+    assert measurement.passes is passes
+
+
+def test_failed_measurement_never_passes() -> None:
+    assert Measurement(step="a", offset_s=None, scale=None, error="x").passes is False
