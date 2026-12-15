@@ -1,4 +1,6 @@
-"""Command line: ``fetch-subs [LIBRARY] [options]``, ``upload`` and ``set-original``.
+"""Command line: ``fetch-subs [LIBRARY] [options]`` and its subcommands.
+
+Subcommands: `upload`, `set-original`, `doctor`.
 
 Exit codes: 0 success, cancelled or skips only; 1 at least one film
 ``failed``; 2 usage or environment error (spec "Contracts").
@@ -18,6 +20,7 @@ from organize_films.cli_common import make_stdout_unicode_safe, resolve_library
 
 from fetch_subs.app import open_exporter, open_session
 from fetch_subs.config import ConfigurationError, Settings
+from fetch_subs.doctor import Check, run_doctor
 from fetch_subs.logging_config import configure_logging, log_path
 from fetch_subs.opensubtitles import OpenSubtitlesError
 from fetch_subs.plan import FilmStatus, RunReport
@@ -28,6 +31,7 @@ from fetch_subs.state import StateStore
 EXIT_USAGE = 2
 UPLOAD_COMMAND = "upload"
 SET_ORIGINAL_COMMAND = "set-original"
+DOCTOR_COMMAND = "doctor"
 _LANGUAGE_CODE = re.compile(r"[A-Za-z]{2,3}")
 _YES = frozenset({"y", "yes", "o", "oui"})
 
@@ -134,9 +138,25 @@ def build_set_original_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def build_doctor_parser() -> argparse.ArgumentParser:
+    """Return the argument parser of ``fetch-subs doctor`` (R30)."""
+    parser = argparse.ArgumentParser(
+        prog="fetch-subs doctor",
+        description="Check tools, credentials, library, disk space and quota.",
+    )
+    parser.add_argument(
+        "library",
+        nargs="?",
+        type=Path,
+        help="library root (default: $ORGANIZE_FILMS_LIBRARY)",
+    )
+    return parser
+
+
 _SUBCOMMAND_PARSERS: dict[str, Callable[[], argparse.ArgumentParser]] = {
     UPLOAD_COMMAND: build_upload_parser,
     SET_ORIGINAL_COMMAND: build_set_original_parser,
+    DOCTOR_COMMAND: build_doctor_parser,
 }
 
 
@@ -226,6 +246,15 @@ def _set_original(
     return 0
 
 
+def _print_checks(checks: Sequence[Check], out: TextIO) -> int:
+    for check in checks:
+        status = "OK" if check.ok else "FAIL"
+        out.write(f"{status:<5} {check.name}: {check.detail}\n")
+    problems = sum(not check.ok for check in checks)
+    out.write(f"{problems} problem(s) found.\n" if problems else "All checks passed.\n")
+    return EXIT_USAGE if problems else 0
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -233,6 +262,7 @@ def main(
     session_factory: SessionFactory = open_session,
     exporter_factory: ExporterFactory = open_exporter,
     confirm: Callable[[TextIO], bool] = _confirm,
+    diagnose: Callable[[Path], Sequence[Check]] = run_doctor,
     console: TextIO | None = None,
 ) -> int:
     """Run ``fetch-subs`` or one of its subcommands; return the exit code."""
@@ -246,6 +276,8 @@ def main(
     if command is None and args.candidate is not None and args.film is None:
         parser.error("--candidate needs --film")
     library = resolve_library(parser, args.library)
+    if command == DOCTOR_COMMAND:
+        return _print_checks(diagnose(library), out)
     try:
         settings = load_settings()
     except ConfigurationError as error:

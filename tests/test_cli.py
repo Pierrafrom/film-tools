@@ -11,6 +11,7 @@ from fetch_subs.candidate import Candidate
 from fetch_subs.cli import EXIT_USAGE, main
 from fetch_subs.config import Binaries, ConfigurationError, Credentials, Settings
 from fetch_subs.decision import Action
+from fetch_subs.doctor import Check
 from fetch_subs.library import FilmFolder
 from fetch_subs.opensubtitles import AuthenticationError, Quota
 from fetch_subs.plan import FilmOutcome, Reason, RunReport
@@ -349,3 +350,43 @@ def test_set_original_is_refused_while_a_run_holds_the_lock(
         StateStore(tmp_path / "state").film("Disco Boy (2023)").original_language
         is None
     )
+
+
+def test_doctor_prints_each_check_and_needs_no_settings(
+    tmp_path: Path, library: Path
+) -> None:
+    console = io.StringIO()
+
+    def broken_settings() -> Settings:
+        raise ConfigurationError("missing: OPENSUBTITLES_API_KEY")
+
+    code = main(
+        ["doctor", str(library)],
+        load_settings=broken_settings,
+        diagnose=lambda root: [
+            Check("library", True, f"0 film folder(s) in {root}"),
+            Check("configuration", False, "missing: OPENSUBTITLES_API_KEY"),
+        ],
+        console=console,
+    )
+
+    out = console.getvalue()
+    assert code == EXIT_USAGE
+    assert "OK    library: 0 film folder(s)" in out
+    assert "FAIL  configuration: missing: OPENSUBTITLES_API_KEY" in out
+    assert "1 problem(s) found" in out
+
+
+def test_doctor_exits_zero_when_everything_is_fine(
+    tmp_path: Path, library: Path
+) -> None:
+    console = io.StringIO()
+
+    code = main(
+        ["doctor", str(library)],
+        diagnose=lambda root: [Check("library", True, "fine")],
+        console=console,
+    )
+
+    assert code == 0
+    assert "All checks passed." in console.getvalue()

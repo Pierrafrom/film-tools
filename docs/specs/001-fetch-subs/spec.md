@@ -185,6 +185,11 @@ Run
   run that may write (not `--dry-run`) and `set-original` shall exit 2 with
   a message, changing nothing. The lock is released by the OS when its
   process ends, even when killed.
+- R30: `fetch-subs doctor [LIBRARY]` shall check, each on one line:
+  configuration (R24), library folder, free space for the largest video
+  plus the mux margin, ffsubsync, `state.json`, the run lock (R21d) and
+  the OpenSubtitles login with today's quota; it shall exit 0 when all
+  pass, 2 otherwise, and change nothing.
 - R22: At the end of each run the system shall print a report (each film:
   `done`, `skipped`, `pending-*` or `failed`, with its reason; mapping:
   `skipped` = `locked`, `original-french`, `already-embedded`,
@@ -245,6 +250,7 @@ Upload (API upload gated on Q2; until then only R26 and R29 apply)
 - CLI:
   - `fetch-subs [LIBRARY] [--dry-run] [--yes] [--film "Title (Year)"] [--candidate ID]`
   - `fetch-subs upload [LIBRARY] [--film "Title (Year)"]`
+  - `fetch-subs doctor [LIBRARY]` (R30): read-only; exit 0 all checks pass, 2 otherwise.
   - `fetch-subs set-original [LIBRARY] --film "Title (Year)" --language CODE` (R4c): no login; exit 2 if the film folder does not exist or CODE is not a 2-3 letter ISO 639 code.
   - `LIBRARY` defaults to `ORGANIZE_FILMS_LIBRARY`.
   - `--candidate` forces one OpenSubtitles file id for one `--film` (used by `/subs`).
