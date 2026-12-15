@@ -181,6 +181,10 @@ Run
   sync check, R11-R15).
 - R21c: The system shall re-check the lock (rule 1) for each video
   immediately before processing it at apply time.
+- R21d: IF another run already holds the state directory's run lock THEN a
+  run that may write (not `--dry-run`) and `set-original` shall exit 2 with
+  a message, changing nothing. The lock is released by the OS when its
+  process ends, even when killed.
 - R22: At the end of each run the system shall print a report (each film:
   `done`, `skipped`, `pending-*` or `failed`, with its reason; mapping:
   `skipped` = `locked`, `original-french`, `already-embedded`,

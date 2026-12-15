@@ -15,6 +15,7 @@ from fetch_subs.library import FilmFolder
 from fetch_subs.opensubtitles import AuthenticationError, Quota
 from fetch_subs.plan import FilmOutcome, Reason, RunReport
 from fetch_subs.planner import FilmPlan, Plan
+from fetch_subs.run_lock import RunLock
 from fetch_subs.state import StateStore
 
 
@@ -297,3 +298,54 @@ def test_set_original_rejects_malformed_language(
         )
 
     assert raised.value.code == 2
+
+
+def test_run_is_refused_while_another_holds_the_lock(
+    tmp_path: Path, library: Path
+) -> None:
+    session = FakeSession(_plan(tmp_path))
+
+    with RunLock(tmp_path / "state"):
+        code, out = _run(tmp_path, session, str(library), "--yes")
+
+    assert code == EXIT_USAGE
+    assert "another fetch-subs run is in progress" in out
+    assert not session.applied
+
+
+def test_dry_run_works_while_a_run_holds_the_lock(
+    tmp_path: Path, library: Path
+) -> None:
+    session = FakeSession(_plan(tmp_path))
+
+    with RunLock(tmp_path / "state"):
+        code, _ = _run(tmp_path, session, str(library), "--dry-run")
+
+    assert code == 0
+
+
+def test_set_original_is_refused_while_a_run_holds_the_lock(
+    tmp_path: Path, library: Path
+) -> None:
+    (library / "Disco Boy (2023)").mkdir()
+    console = io.StringIO()
+
+    with RunLock(tmp_path / "state"):
+        code = main(
+            [
+                "set-original",
+                str(library),
+                "--film",
+                "Disco Boy (2023)",
+                "--language",
+                "fre",
+            ],
+            load_settings=lambda: _settings(tmp_path),
+            console=console,
+        )
+
+    assert code == EXIT_USAGE
+    assert (
+        StateStore(tmp_path / "state").film("Disco Boy (2023)").original_language
+        is None
+    )

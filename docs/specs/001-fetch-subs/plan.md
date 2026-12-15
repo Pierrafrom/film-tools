@@ -105,7 +105,7 @@ New runtime dependencies (installed 2026-12-14): `httpx` 0.29, `ffsubsync`
 - `downloads/<Title (Year)>/<file_id>.srt` — raw downloaded bytes (R9).
 - `originals/<Title (Year)>/<file_id|local>[-<ts>].srt` (R14, R19).
 - `reports/<ts>.json`, `reports/latest.json`; `logs/fetch-subs.jsonl`;
-  `upload/<Title (Year)>/` (`.srt` + `info.json`).
+  `upload/<Title (Year)>/` (`.srt` + `info.json`); `run.lock` (R21d).
 - `work/sync/` — one subtitle's intermediate files; `work/speech/<video stem>-<size>-<mtime_ns>.<vad>.npz` — the current film's speech track, decoded once and reused by every measurement (pruned when the next film starts).
 
 ## Risks and mitigations
