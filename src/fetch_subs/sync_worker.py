@@ -1,6 +1,9 @@
 """Child process measuring one subtitle against a video with ffsubsync (ADR 0002).
 
-Usage: ``python -m fetch_subs.sync_worker <video> <srt_in> <srt_out>``.
+Usage: ``python -m fetch_subs.sync_worker <video> <srt_in> <srt_out> [<speech_base>]``.
+
+With ``speech_base``, the video's speech track is cached in
+``<speech_base>.<vad>.npz`` and reused by later measurements.
 Prints exactly one JSON line on stdout::
 
     {"ok": bool, "offset_s": float | null, "scale": float | null,
@@ -15,6 +18,7 @@ and keeps ffsubsync's heavy imports out of the CLI.
 import json
 import sys
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import Any
 
 # webrtc (ffsubsync's default) rejects some documentaries with voice-over and
@@ -24,6 +28,7 @@ FALLBACK_VAD = "auditok"
 DEFAULT_VAD_LABEL = "default"
 
 FfsubsyncRunner = Callable[[list[str]], dict[str, Any]]
+SpeechExtractor = Callable[[str, list[str], Path], None]
 
 
 def run_ffsubsync(argv: list[str]) -> dict[str, Any]:
@@ -35,8 +40,31 @@ def run_ffsubsync(argv: list[str]) -> dict[str, Any]:
     return result
 
 
+def extract_speech(video: str, vad_argv: list[str], target: Path) -> None:
+    """Decode ``video``'s audio once and save its speech track to ``target`` (.npz).
+
+    ffsubsync accepts the saved file as a reference, so later measurements of
+    the same video skip the audio decoding that dominates their run time.
+    """
+    import numpy as np
+    from ffsubsync.ffsubsync import make_parser, make_reference_pipe
+
+    pipe = make_reference_pipe(make_parser().parse_args([video, *vad_argv]))
+    pipe.fit(video)
+    # numpy appends ".npz" to names without it, so the partial name keeps it.
+    partial = target.with_name(f"{target.stem}.partial.npz")
+    np.savez_compressed(partial, speech=pipe.transform(video))
+    partial.replace(target)
+
+
 def measure(
-    video: str, srt_in: str, srt_out: str, runner: FfsubsyncRunner = run_ffsubsync
+    video: str,
+    srt_in: str,
+    srt_out: str,
+    runner: FfsubsyncRunner = run_ffsubsync,
+    *,
+    speech_base: str | None = None,
+    extractor: SpeechExtractor = extract_speech,
 ) -> dict[str, Any]:
     """Align ``srt_in`` to ``video``, retrying with auditok if the default VAD fails.
 
@@ -45,14 +73,27 @@ def measure(
         srt_in: Subtitle to measure.
         srt_out: Where ffsubsync writes the corrected subtitle.
         runner: ffsubsync entry point, injectable for tests.
+        speech_base: Path prefix of this video's speech cache; each voice
+            detector gets ``<speech_base>.<vad>.npz``. ``None`` disables it.
+        extractor: Speech extraction, injectable for tests.
 
     Returns:
         The JSON-ready payload described in the module docstring.
     """
-    base_argv = [video, "-i", srt_in, "-o", srt_out]
-    result, vad = runner(base_argv), DEFAULT_VAD_LABEL
+
+    def align(vad: str, vad_argv: list[str]) -> dict[str, Any]:
+        reference, extra = video, vad_argv
+        if speech_base is not None:
+            cache = Path(f"{speech_base}.{vad}.npz")
+            if not cache.is_file():
+                extractor(video, vad_argv, cache)
+            # The cached speech already encodes the detector: no --vad here.
+            reference, extra = str(cache), []
+        return runner([reference, "-i", srt_in, "-o", srt_out, *extra])
+
+    result, vad = align(DEFAULT_VAD_LABEL, []), DEFAULT_VAD_LABEL
     if not _succeeded(result):
-        result, vad = runner([*base_argv, "--vad", FALLBACK_VAD]), FALLBACK_VAD
+        result, vad = align(FALLBACK_VAD, ["--vad", FALLBACK_VAD]), FALLBACK_VAD
     ok = _succeeded(result)
     offset = result.get("offset_seconds")
     scale = result.get("framerate_scale_factor")
@@ -75,9 +116,9 @@ def _succeeded(result: dict[str, Any]) -> bool:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Measure, print the JSON line, and exit 0 (errors are reported in JSON)."""
-    video, srt_in, srt_out = argv if argv is not None else sys.argv[1:]
+    video, srt_in, srt_out, *rest = argv if argv is not None else sys.argv[1:]
     try:
-        payload = measure(video, srt_in, srt_out)
+        payload = measure(video, srt_in, srt_out, speech_base=rest[0] if rest else None)
     except Exception as error:  # noqa: BLE001 — any failure must reach the parent as JSON
         payload = {"ok": False, "offset_s": None, "scale": None, "error": repr(error)}
     sys.stdout.write(json.dumps(payload) + "\n")

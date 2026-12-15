@@ -43,5 +43,5 @@ uv run pytest -m live tests/live --no-cov                 # real API, no downloa
 
 `%LOCALAPPDATA%\fetch-subs\` (`$XDG_STATE_HOME/fetch-subs` elsewhere):
 `state.json`, `downloads/`, `originals/`, `reports/`, `logs/fetch-subs.jsonl`,
-`upload/`, `work/`. Deleting it forgets attempts and kept downloads; the
+`upload/`, `work/` (scratch files and the current film's cached speech track). Deleting it forgets attempts and kept downloads; the
 library is unaffected.

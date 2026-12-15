@@ -1,6 +1,7 @@
 """Tests for the ffsubsync worker: VAD fallback and JSON payload."""
 
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -75,7 +76,7 @@ def test_both_vads_failing_reports_error() -> None:
 def test_main_prints_one_json_line_on_exception(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    def boom(*_: object) -> dict[str, Any]:
+    def boom(*_: object, **__: object) -> dict[str, Any]:
         raise RuntimeError("ffmpeg missing")
 
     monkeypatch.setattr("fetch_subs.sync_worker.measure", boom)
@@ -84,3 +85,78 @@ def test_main_prints_one_json_line_on_exception(
     payload = json.loads(capsys.readouterr().out)
     assert payload["ok"] is False
     assert "ffmpeg missing" in payload["error"]
+
+
+class FakeExtractor:
+    """Record speech extractions and create the cache file like the real one."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, list[str], Path]] = []
+
+    def __call__(self, video: str, vad_argv: list[str], target: Path) -> None:
+        self.calls.append((video, vad_argv, target))
+        target.write_bytes(b"npz")
+
+
+def test_missing_speech_cache_is_extracted_then_used(tmp_path: Path) -> None:
+    fake, extractor = FakeFfsubsync([SUCCESS]), FakeExtractor()
+    base = tmp_path / "film-1-2"
+
+    measure(
+        "v.mkv", "in.srt", "out.srt", fake, speech_base=str(base), extractor=extractor
+    )
+
+    cache = tmp_path / "film-1-2.default.npz"
+    assert extractor.calls == [("v.mkv", [], cache)]
+    assert fake.calls == [[str(cache), "-i", "in.srt", "-o", "out.srt"]]
+
+
+def test_existing_speech_cache_skips_extraction(tmp_path: Path) -> None:
+    fake, extractor = FakeFfsubsync([SUCCESS]), FakeExtractor()
+    (tmp_path / "film-1-2.default.npz").write_bytes(b"npz")
+
+    measure(
+        "v.mkv",
+        "in.srt",
+        "out.srt",
+        fake,
+        speech_base=str(tmp_path / "film-1-2"),
+        extractor=extractor,
+    )
+
+    assert extractor.calls == []
+
+
+def test_auditok_fallback_uses_its_own_speech_cache(tmp_path: Path) -> None:
+    fake, extractor = FakeFfsubsync([LOW_QUALITY, SUCCESS]), FakeExtractor()
+
+    payload = measure(
+        "v.mkv",
+        "in.srt",
+        "out.srt",
+        fake,
+        speech_base=str(tmp_path / "film-1-2"),
+        extractor=extractor,
+    )
+
+    auditok_cache = tmp_path / "film-1-2.auditok.npz"
+    assert extractor.calls[1] == ("v.mkv", ["--vad", "auditok"], auditok_cache)
+    assert fake.calls[1] == [str(auditok_cache), "-i", "in.srt", "-o", "out.srt"]
+    assert payload["vad"] == FALLBACK_VAD
+
+
+def test_main_passes_optional_speech_base(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    seen: dict[str, object] = {}
+
+    def spy(video: str, srt_in: str, srt_out: str, **kwargs: object) -> dict[str, Any]:
+        seen.update(kwargs)
+        return {"ok": True}
+
+    monkeypatch.setattr("fetch_subs.sync_worker.measure", spy)
+
+    main(["v.mkv", "in.srt", "out.srt", "C:/cache/film-1-2"])
+
+    assert seen == {"speech_base": "C:/cache/film-1-2"}
+    capsys.readouterr()

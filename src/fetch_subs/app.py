@@ -81,7 +81,11 @@ def open_session(
     state_dir = settings.state_dir
     probe = MediaProbe(settings.binaries.ffprobe)
     state = StateStore(state_dir)
-    sync = SyncEngine(settings.binaries.alass, state_dir / "work" / "sync")
+    sync = SyncEngine(
+        settings.binaries.alass,
+        state_dir / "work" / "sync",
+        speech_dir=state_dir / "work" / "speech",
+    )
     muxer = Muxer(settings.binaries.ffmpeg, probe)
     with OpenSubtitlesClient(settings.credentials) as client:
         client.login()
