@@ -22,6 +22,11 @@ and pulls heavy dependencies (numpy, VAD libraries). alass is GPL-3.0.
   webrtc scored the documentary Dear Zachary negative, auditok aligned it).
   The JSON line names the detector used (`vad`). silero was rejected: it
   needs torch.
+- The worker caches a video's speech track as `.npz` (ffsubsync's own
+  serialized-speech format, accepted as a reference) under `work/speech/`,
+  keyed by file name, size and mtime; measurements a, b and c of every
+  candidate then skip the audio decoding (added 2026-12-15: same offsets,
+  61 s -> 35 s for two steps on a warm disk).
 - alass is invoked as a separate executable (Windows release binary) with
   an argument list; it is never linked or vendored.
 - Whatever tool corrected the file, the pass/fail verdict comes from a

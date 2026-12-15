@@ -8,6 +8,9 @@ import pytest
 from fetch_subs.sync import CALL_TIMEOUT_S, Measurement, SyncEngine
 
 VIDEO = Path("film.mkv")
+# python -m module <video> <srt_in> <srt_out> [<speech_base>]
+SRT_OUT_ARG = 5
+SPEECH_BASE_ARG = 6
 
 
 class FakeTools:
@@ -35,7 +38,7 @@ class FakeTools:
             raise subprocess.TimeoutExpired(args, timeout)
         assert isinstance(result, dict)
         if result.get("ok"):
-            Path(args[-1]).write_text("corrected", encoding="utf-8")
+            Path(args[SRT_OUT_ARG]).write_text("corrected", encoding="utf-8")
         return subprocess.CompletedProcess(args, 0, json.dumps(result) + "\n", "")
 
     @property
@@ -176,3 +179,54 @@ def test_measurement_threshold(offset: float, scale: float, passes: bool) -> Non
 
 def test_failed_measurement_never_passes() -> None:
     assert Measurement(step="a", offset_s=None, scale=None, error="x").passes is False
+
+
+def _cached_engine(tmp_path: Path, fake: FakeTools) -> SyncEngine:
+    return SyncEngine(
+        Path("alass"),
+        tmp_path / "work",
+        runner=fake,
+        python="python",
+        speech_dir=tmp_path / "speech",
+    )
+
+
+def test_worker_gets_a_speech_cache_keyed_by_video_size_and_mtime(
+    tmp_path: Path, srt: Path
+) -> None:
+    video = tmp_path / "Heat (1995).mkv"
+    video.write_bytes(b"video")
+    fake = FakeTools([_measure(0.08)])
+
+    _cached_engine(tmp_path, fake).check(video, srt)
+
+    stat = video.stat()
+    expected = tmp_path / "speech" / f"Heat (1995)-5-{stat.st_mtime_ns}"
+    assert fake.calls[0][SPEECH_BASE_ARG] == str(expected)
+
+
+def test_speech_caches_of_other_videos_are_pruned(tmp_path: Path, srt: Path) -> None:
+    video = tmp_path / "Heat (1995).mkv"
+    video.write_bytes(b"video")
+    speech = tmp_path / "speech"
+    speech.mkdir()
+    key = f"Heat (1995)-5-{video.stat().st_mtime_ns}"
+    own = speech / f"{key}.default.npz"
+    own.write_bytes(b"npz")
+    stale = speech / "Heat (1995)-4-1.default.npz"
+    stale.write_bytes(b"npz")
+
+    _cached_engine(tmp_path, FakeTools([_measure(0.08)])).check(video, srt)
+
+    assert own.exists()
+    assert not stale.exists()
+
+
+def test_without_speech_dir_no_cache_argument_is_passed(
+    tmp_path: Path, srt: Path
+) -> None:
+    fake = FakeTools([_measure(0.08)])
+
+    _engine(tmp_path, fake).check(VIDEO, srt)
+
+    assert len(fake.calls[0]) == SPEECH_BASE_ARG

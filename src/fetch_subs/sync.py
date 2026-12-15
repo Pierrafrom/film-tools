@@ -85,6 +85,7 @@ class SyncEngine:
         runner: ProcessRunner = run_process,
         python: str = sys.executable,
         timeout_s: float = CALL_TIMEOUT_S,
+        speech_dir: Path | None = None,
     ) -> None:
         """Configure the engine.
 
@@ -94,40 +95,54 @@ class SyncEngine:
             runner: Process runner, injectable for tests.
             python: Interpreter running the ffsubsync worker.
             timeout_s: Cap of each tool call (spec R11).
+            speech_dir: Where the worker caches a video's speech track, so
+                the audio is decoded once per video instead of once per
+                measurement; ``None`` disables the cache.
         """
         self._alass = alass
         self._work = work_dir
         self._runner = runner
         self._python = python
         self._timeout = timeout_s
+        self._speech_dir = speech_dir
 
     def check(self, video: Path, subtitle: Path) -> SyncVerdict:
         """Check ``subtitle`` against ``video`` and correct it if possible."""
         if self._work.exists():
             shutil.rmtree(self._work)
         self._work.mkdir(parents=True)
+        speech = self._prepare_speech_cache(video)
         ffs_output = self._work / "ffsubsync.srt"
-        first = self._measure("a", video, subtitle, ffs_output)
+        first = self._measure("a", video, subtitle, ffs_output, speech)
         measurements = [first]
         if first.passes:
             return SyncVerdict(True, "original", tuple(measurements), None)
         if first.error is not None:
             return SyncVerdict(False, None, tuple(measurements), None)
         if ffs_output.exists():
-            second = self._measure("b", video, ffs_output, self._work / "check-b.srt")
+            second = self._measure(
+                "b", video, ffs_output, self._work / "check-b.srt", speech
+            )
             measurements.append(second)
             if second.passes:
                 return SyncVerdict(True, "ffsubsync", tuple(measurements), ffs_output)
         alass_output = self._work / "alass.srt"
         if self._run_alass(video, subtitle, alass_output):
-            third = self._measure("c", video, alass_output, self._work / "check-c.srt")
+            third = self._measure(
+                "c", video, alass_output, self._work / "check-c.srt", speech
+            )
             measurements.append(third)
             if third.passes:
                 return SyncVerdict(True, "alass", tuple(measurements), alass_output)
         return SyncVerdict(False, None, tuple(measurements), None)
 
     def _measure(
-        self, step: Literal["a", "b", "c"], video: Path, srt_in: Path, srt_out: Path
+        self,
+        step: Literal["a", "b", "c"],
+        video: Path,
+        srt_in: Path,
+        srt_out: Path,
+        speech: Path | None,
     ) -> Measurement:
         args = [
             self._python,
@@ -137,6 +152,8 @@ class SyncEngine:
             str(srt_in),
             str(srt_out),
         ]
+        if speech is not None:
+            args.append(str(speech))
         try:
             completed = self._runner(args, self._timeout)
             lines = [line for line in completed.stdout.splitlines() if line.strip()]
@@ -150,6 +167,23 @@ class SyncEngine:
         )
         logger.info("sync measurement", extra={"ctx": {"step": step, **payload}})
         return measurement
+
+    def _prepare_speech_cache(self, video: Path) -> Path | None:
+        """Return ``video``'s cache prefix, deleting every other video's cache.
+
+        The key holds the size and modification time, so a muxed (changed)
+        video never reuses a stale speech track; the pipeline checks one film
+        at a time, so only the current film's files are worth keeping.
+        """
+        if self._speech_dir is None:
+            return None
+        stat = video.stat()
+        key = f"{video.stem}-{stat.st_size}-{stat.st_mtime_ns}"
+        self._speech_dir.mkdir(parents=True, exist_ok=True)
+        for cached in list(self._speech_dir.iterdir()):
+            if not cached.name.startswith(f"{key}."):
+                cached.unlink()
+        return self._speech_dir / key
 
     @staticmethod
     def _failed(step: Literal["a", "b", "c"], video: Path, error: str) -> Measurement:

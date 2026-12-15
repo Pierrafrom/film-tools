@@ -260,7 +260,9 @@ Upload (API upload gated on Q2; until then only R26 and R29 apply)
 ## Open questions
 
 - External dependency (tracked, not a spec ambiguity) Q2: Upload through the REST API in production.
-  State checked 2026-12-14: the official REST docs page was unreachable;
+  State checked 2026-12-14, re-checked 2026-12-15 (Uploader-PRO v1.13.3;
+  REST uploader still v2.0.1, rb-dev test server only): the official REST
+  docs page was unreachable;
   the official web uploader (`opensubtitles/OpenSubtitles-Uploader-PRO`,
   v1.13.0, 2026-12-12) still uploads through the first-party XML-RPC
   endpoint; the REST-based uploader (`opensubtitles-dev/opensubtitles-com-uploader`

@@ -116,6 +116,8 @@ same commit. Common gate after every task:
   - Verify: `uv run pytest tests/test_sync_worker.py` passes
 - [x] T28: `fetch-subs set-original` override of the original language (R4c)
   - Verify: `uv run pytest tests/test_state.py tests/test_decision.py tests/test_planner.py tests/test_cli.py` passes
+- [x] T29: Speech-track cache (`work/speech/*.npz`) shared by all measurements of a film (run time)
+  - Verify: `uv run pytest tests/test_sync.py tests/test_sync_worker.py` passes; real check on Santa Sangre gave the same offsets, 61 s -> 35 s
 
 ## Final verification
 
