@@ -39,6 +39,21 @@ uv run pytest -m integration tests/integration --no-cov   # real ffmpeg
 uv run pytest -m live tests/live --no-cov                 # real API, no download
 ```
 
+## Run after organize-films (optional)
+
+organize-films runs the command in `ORGANIZE_FILMS_AFTER_APPLY` after each
+run that may have changed the library, with the library path appended:
+
+```powershell
+[Environment]::SetEnvironmentVariable("ORGANIZE_FILMS_AFTER_APPLY",
+    "uv run --project <path to fetch-subs> fetch-subs --yes", "User")
+```
+
+New films then get their subtitles without a separate command; films already
+settled are skipped in seconds. The run lock (R21d) refuses an overlapping
+run. Needs organize-films with `after_apply.py` (its `develop` branch from
+2026-12-15 on).
+
 ## Explorer menu (optional)
 
 ```powershell

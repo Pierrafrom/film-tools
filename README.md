@@ -49,6 +49,8 @@ fetch-subs set-original [LIBRARY] --film "Title (Year)" --language CODE
   subtitles (fetch-subs)* to the folder menu (Windows 11: *Show more options*);
   it shows the plan, asks before applying and keeps the window open.
   `-Uninstall` removes it.
+- organize-films can start fetch-subs after each run through its
+  `ORGANIZE_FILMS_AFTER_APPLY` variable: see [setup](docs/setup.md).
 - After a run, the `/subs` Claude skill ([skills/subs](skills/subs/SKILL.md))
   explains failed and pending films and retries them on request.
 
