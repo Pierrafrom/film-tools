@@ -68,6 +68,20 @@ organize-films --dry-run
 Exit codes: `0` success or cancelled, `1` some operation failed on apply,
 `2` usage error (no library, folder not found).
 
+### Chaining another tool
+
+Set `ORGANIZE_FILMS_AFTER_APPLY` to a command line and it runs after every
+run that may have changed the library (applied, or already organized; never
+after `--dry-run` or a cancel), with the library path appended as its last
+argument. Its exit code is logged and never changes organize-films' own. For
+example, to fetch French subtitles for new films with
+fetch-subs:
+
+```powershell
+[Environment]::SetEnvironmentVariable("ORGANIZE_FILMS_AFTER_APPLY",
+    "uv run --project C:\Code\fetch-subs fetch-subs --yes", "User")
+```
+
 ### What the preview looks like
 
 ```text
@@ -118,6 +132,7 @@ or `uv run python -m organize_films <library> --dry-run`.
 ```text
 src/organize_films/
 ├── cli.py              # argparse, preview → confirm → apply, exit codes
+├── after_apply.py      # optional ORGANIZE_FILMS_AFTER_APPLY command
 ├── logging_config.py   # console + JSONL file handlers, default log path
 ├── constants.py        # extensions, language codes, reserved folder names
 ├── quality.py          # quality token vocabulary, extract_quality()

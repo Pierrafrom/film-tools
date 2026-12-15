@@ -28,6 +28,7 @@ flowchart LR
 | Module              | Responsibility                                                                                                    | Touches disk?             |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------- |
 | `cli.py`            | argument parsing, confirmation prompt, exit codes                                                                 | no                        |
+| `after_apply.py`    | runs the optional `ORGANIZE_FILMS_AFTER_APPLY` command with the library path                                      | no (starts a process)     |
 | `logging_config.py` | console handler + JSONL file handler, default log path                                                            | writes the log only       |
 | `constants.py`      | extensions, language codes and aliases, reserved folder names                                                     | no                        |
 | `quality.py`        | quality token vocabulary and `extract_quality()`                                                                  | no                        |

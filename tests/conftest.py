@@ -23,3 +23,9 @@ def build_library(tmp_path: Path) -> BuildLibrary:
         return root
 
     return _build
+
+
+@pytest.fixture(autouse=True)
+def no_after_apply_hook(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep a user-level ORGANIZE_FILMS_AFTER_APPLY from running during tests."""
+    monkeypatch.delenv("ORGANIZE_FILMS_AFTER_APPLY", raising=False)
