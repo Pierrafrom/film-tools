@@ -26,7 +26,7 @@ def test_lock_is_taken_and_released(tmp_path: Path) -> None:
 
 
 def test_second_lock_in_the_same_state_dir_is_refused(tmp_path: Path) -> None:
-    with RunLock(tmp_path), pytest.raises(RunLockedError), RunLock(tmp_path):
+    with RunLock(tmp_path), pytest.raises(RunLockedError), RunLock(tmp_path, 0):
         pass
 
 
@@ -51,5 +51,5 @@ def test_lock_of_a_killed_process_is_free_again(tmp_path: Path) -> None:
         holder.kill()
         holder.wait()
 
-    with RunLock(tmp_path):
+    with RunLock(tmp_path):  # the default timeout covers Windows' late release
         pass
