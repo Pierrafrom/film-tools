@@ -20,6 +20,7 @@ Requires `ffmpeg`, `ffprobe`, `alass` on `PATH` and the three
 ```text
 fetch-subs [LIBRARY] [--dry-run] [--yes] [--film "Title (Year)"] [--candidate ID]
 fetch-subs upload [LIBRARY] [--film "Title (Year)"]
+fetch-subs doctor [LIBRARY]
 fetch-subs set-original [LIBRARY] --film "Title (Year)" --language CODE
 ```
 
@@ -28,6 +29,8 @@ fetch-subs set-original [LIBRARY] --film "Title (Year)" --language CODE
   track is already embedded; a local `Subs/Title (Year).fr.srt` is tried first.
 - When audio track 1 is a dub, `set-original` records the real original
   language (e.g. `--language fre`); later runs use it instead of track 1.
+- `doctor` checks tools, credentials, library, disk space, lock and quota
+  without changing anything; run it first when something looks wrong.
 - One writing run at a time: a second one exits with code 2 (`--dry-run`
   is always allowed).
 - At most 3 downloads per film per run, within the daily quota; the rest is

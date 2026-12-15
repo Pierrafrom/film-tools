@@ -28,6 +28,9 @@ If the file is missing, say no run happened yet and stop. Present only
 
 ## 2. Diagnose before proposing
 
+For environment problems (login, missing tool, disk space, a run still in
+progress), start with `uv run fetch-subs doctor`.
+
 For a film that is not obvious, check, in this order:
 
 1. The JSONL log, filtered: `Select-String '"film":"<Title (Year)>"' "$env:LOCALAPPDATA\fetch-subs\logs\fetch-subs.jsonl"`, then the `sync measurement` lines (offset and scale of each step).
