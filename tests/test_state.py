@@ -122,3 +122,19 @@ def test_corrupted_state_file_raises(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="state.json"):
         StateStore(tmp_path / "state")
+
+
+def test_original_language_override_persists(tmp_path: Path, store: StateStore) -> None:
+    store.record_original_language("Disco Boy (2023)", "FRE")
+
+    reloaded = StateStore(tmp_path / "state")
+
+    assert reloaded.film("Disco Boy (2023)").original_language == "fre"
+
+
+def test_override_keeps_existing_attempts(store: StateStore) -> None:
+    store.record_attempt("Heat (1995)", _attempt(1, AttemptOutcome.REJECTED))
+
+    store.record_original_language("Heat (1995)", "eng")
+
+    assert len(store.film("Heat (1995)").attempts) == 1

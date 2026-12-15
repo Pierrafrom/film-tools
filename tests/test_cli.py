@@ -15,6 +15,7 @@ from fetch_subs.library import FilmFolder
 from fetch_subs.opensubtitles import AuthenticationError, Quota
 from fetch_subs.plan import FilmOutcome, Reason, RunReport
 from fetch_subs.planner import FilmPlan, Plan
+from fetch_subs.state import StateStore
 
 
 def _settings(tmp_path: Path) -> Settings:
@@ -236,3 +237,63 @@ def test_upload_exports_and_lists_bundles(tmp_path: Path, library: Path) -> None
     assert code == 0
     assert exporter.exported == [(library, "Heat (1995)")]
     assert "1 subtitle(s) exported" in console.getvalue()
+
+
+def test_set_original_records_override_without_login(
+    tmp_path: Path, library: Path
+) -> None:
+    (library / "Disco Boy (2023)").mkdir()
+    console = io.StringIO()
+
+    code = main(
+        [
+            "set-original",
+            str(library),
+            "--film",
+            "Disco Boy (2023)",
+            "--language",
+            "fre",
+        ],
+        load_settings=lambda: _settings(tmp_path),
+        console=console,
+    )
+
+    assert code == 0
+    state = StateStore(tmp_path / "state")
+    assert state.film("Disco Boy (2023)").original_language == "fre"
+    assert "Disco Boy (2023): original language fre" in console.getvalue()
+
+
+def test_set_original_rejects_unknown_film(tmp_path: Path, library: Path) -> None:
+    console = io.StringIO()
+
+    code = main(
+        ["set-original", str(library), "--film", "Nope (2020)", "--language", "fre"],
+        load_settings=lambda: _settings(tmp_path),
+        console=console,
+    )
+
+    assert code == 2
+    assert not (tmp_path / "state" / "state.json").exists()
+
+
+@pytest.mark.parametrize("language", ["french", "f", "fr3"])
+def test_set_original_rejects_malformed_language(
+    tmp_path: Path, library: Path, language: str
+) -> None:
+    (library / "Disco Boy (2023)").mkdir()
+
+    with pytest.raises(SystemExit) as raised:
+        main(
+            [
+                "set-original",
+                str(library),
+                "--film",
+                "Disco Boy (2023)",
+                "--language",
+                language,
+            ],
+            load_settings=lambda: _settings(tmp_path),
+        )
+
+    assert raised.value.code == 2

@@ -168,6 +168,7 @@ class Planner:
             is_locked=self._is_locked(folder.video),
             has_local_srt=folder.local_srt is not None,
             film=folder.name,
+            original_language=self._state.film(folder.name).original_language,
         )
         logger.info(
             "decision",

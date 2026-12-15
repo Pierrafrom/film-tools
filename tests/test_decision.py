@@ -97,3 +97,25 @@ def test_missing_or_undetermined_audio_counts_as_unknown(
     audio: tuple[str | None, ...],
 ) -> None:
     assert _media(audio=audio).original_language is None
+
+
+def test_override_wins_over_audio_track_one() -> None:
+    decision = decide(
+        _media(audio=("tur", "fre")),
+        is_locked=False,
+        has_local_srt=False,
+        original_language="fre",
+    )
+
+    assert decision.reason is Reason.ORIGINAL_FRENCH
+
+
+def test_override_to_foreign_language_sources_french_audio_file() -> None:
+    decision = decide(
+        _media(audio=("fre", "jpn")),
+        is_locked=False,
+        has_local_srt=False,
+        original_language="jpn",
+    )
+
+    assert decision.action is Action.SOURCE

@@ -20,11 +20,14 @@ Requires `ffmpeg`, `ffprobe`, `alass` on `PATH` and the three
 ```text
 fetch-subs [LIBRARY] [--dry-run] [--yes] [--film "Title (Year)"] [--candidate ID]
 fetch-subs upload [LIBRARY] [--film "Title (Year)"]
+fetch-subs set-original [LIBRARY] --film "Title (Year)" --language CODE
 ```
 
 - `LIBRARY` defaults to `$ORGANIZE_FILMS_LIBRARY`.
 - Films are skipped when their original audio is French or a complete French
   track is already embedded; a local `Subs/Title (Year).fr.srt` is tried first.
+- When audio track 1 is a dub, `set-original` records the real original
+  language (e.g. `--language fre`); later runs use it instead of track 1.
 - At most 3 downloads per film per run, within the daily quota; the rest is
   reported `pending-quota` for the next day.
 - Nothing is embedded unless the sync check passes; the video is replaced

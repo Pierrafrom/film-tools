@@ -34,7 +34,8 @@ For a film that is not obvious, check, in this order:
 1. The audio track order: `ffprobe -v error -select_streams a -show_entries stream=index:stream_tags=language,title -of csv=p=0 "<video>"`. The tool
    assumes track 1 is the original version; a dub in track 1 (seen:
    `Disco Boy (2023)`, Turkish dub first) makes the sync fail and can
-   misjudge the original language.
+   misjudge the original language. Fix: `uv run fetch-subs set-original --film "<film>" --language <code>`,
+   then rerun the film (a French original is then skipped).
 
 ## 3. Proposals by reason
 
@@ -42,7 +43,7 @@ For a film that is not obvious, check, in this order:
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pending-quota`             | Retry after the daily reset (23:59:59 UTC): `fetch-subs --film "<film>"`                                                                                                                                                          |
 | `pending-network`           | Retry now: `fetch-subs --film "<film>"`                                                                                                                                                                                           |
-| `sync-failed`               | If the track order is wrong, say so and suggest fixing the file (track 1 = original); otherwise show the remaining candidates with `fetch-subs --film "<film>" --dry-run` and offer `fetch-subs --film "<film>" --candidate <id>` |
+| `sync-failed`               | If track 1 is a dub, propose `fetch-subs set-original --film "<film>" --language <code>` with the film's real original language; otherwise show the remaining candidates with `fetch-subs --film "<film>" --dry-run` and offer `fetch-subs --film "<film>" --candidate <id>` |
 | `no-usable-french`          | Only hearing-impaired, forced or machine-translated French exists: nothing automatic (translation is out of scope); say so                                                                                                        |
 | `not-found`                 | No IMDb id: suggest an `.nfo` next to the video with `<uniqueid type="imdb">tt…</uniqueid>`, or checking the folder year                                                                                                          |
 | `mux-failed` / `disk-space` | Check free space (video size + 1 GiB) and the ERROR lines of the log, then retry the film                                                                                                                                         |
