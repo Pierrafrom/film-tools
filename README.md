@@ -34,7 +34,8 @@ cd organize-films
 uv tool install --editable .
 ```
 
-This puts an `organize-films` command on your `PATH` (run
+This puts two commands on your `PATH` — `organize-films` and the read-only
+`show-films` (see [Listing a library](#listing-a-library-show-films)) (run
 `uv tool update-shell` once if your shell does not see it yet). `--editable`
 means a `git pull` in the clone updates the command with no reinstall.
 
@@ -99,6 +100,37 @@ Planned: 4 operation(s), 1 deletion(s), 0 still downloading, 0 skipped.
 Apply 4 operation(s) and delete 1 file(s)? [y/N]
 ```
 
+## Listing a library: `show-films`
+
+Read-only: shows a folder with sizes, biggest first, and the total size of the
+whole directory. Without `LIBRARY` it uses `ORGANIZE_FILMS_LIBRARY`, else the
+current folder.
+
+```bash
+show-films "D:\Films"                      # ranked list of the direct entries
+show-films "D:\Films" --tree               # full tree, sorted by size at every level
+show-films "D:\Films" -t -d                # tree of folders only
+show-films "D:\Films" -t --sizes folders   # sizes on folders, none on files
+show-films "D:\Films" -L 2 -n 10           # the 10 biggest entries over 2 levels
+show-films "D:\Films" -s date              # newest first
+```
+
+| Option                 | Effect                                                                   |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `-t`, `--tree`         | hierarchy instead of a ranked list                                       |
+| `-s`, `--sort`         | `size` (biggest first, default), `name` (A-Z), `date` (newest first)     |
+| `-r`, `--reverse`      | flip the sort direction                                                  |
+| `-d`, `--folders-only` | hide files                                                               |
+| `--sizes`              | which entries get a size: `all` (default), `folders`, `files`, `none`    |
+| `--no-date`            | hide the modification date                                               |
+| `-b`, `--bytes`        | exact sizes in bytes                                                     |
+| `-L`, `--depth N`      | levels shown (default: 1 for the list, unlimited for `--tree`)           |
+| `-n`, `--top N`        | keep the N first entries (per folder with `--tree`, overall in the list) |
+
+In list mode the ranking is global across the shown depth, so `-L 3 -n 10`
+finds the ten biggest things anywhere in the first three levels. Symlinks and
+junctions are never followed. A `Total:` line always closes the output.
+
 ## Logs
 
 Every run appends a full DEBUG trace, one JSON object per line, to a
@@ -131,8 +163,12 @@ or `uv run python -m organize_films <library> --dry-run`.
 
 ```text
 src/organize_films/
-├── cli.py              # argparse, preview → confirm → apply, exit codes
+├── cli.py              # organize-films: argparse, preview → confirm → apply
 ├── after_apply.py      # optional ORGANIZE_FILMS_AFTER_APPLY command
+├── cli_common.py       # library lookup, console setup shared by both commands
+├── show_cli.py         # show-films: argparse and output
+├── filetree.py         # read-only size scan into immutable Node objects
+├── tree_view.py        # tree / ranked-list rendering, sizes, sorting
 ├── logging_config.py   # console + JSONL file handlers, default log path
 ├── constants.py        # extensions, language codes, reserved folder names
 ├── quality.py          # quality token vocabulary, extract_quality()

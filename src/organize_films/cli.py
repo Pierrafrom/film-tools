@@ -1,20 +1,21 @@
 """Command-line entry point: preview a plan, then apply it on confirmation."""
 
 import argparse
-import io
 import logging
-import os
-import sys
 from collections.abc import Sequence
 from pathlib import Path
 
 from organize_films.after_apply import AFTER_APPLY_ENV_VAR, run_after_apply
+from organize_films.cli_common import (
+    LIBRARY_ENV_VAR,
+    make_stdout_unicode_safe,
+    resolve_library,
+)
 from organize_films.executor import PlanExecutor
 from organize_films.logging_config import configure_logging, default_log_path
 from organize_films.operations import Plan, Skip, SkipReason
 from organize_films.planner import LibraryPlanner
 
-LIBRARY_ENV_VAR = "ORGANIZE_FILMS_LIBRARY"
 EXIT_OK = 0
 EXIT_APPLY_FAILED = 1
 _YES_ANSWERS = frozenset({"y", "yes", "o", "oui"})
@@ -69,24 +70,6 @@ def _build_parser() -> argparse.ArgumentParser:
         help=f"JSONL log location (default: {default_log_path()})",
     )
     return parser
-
-
-def _resolve_library(parser: argparse.ArgumentParser, given: Path | None) -> Path:
-    from_env = os.environ.get(LIBRARY_ENV_VAR)
-    candidate = given if given is not None else (Path(from_env) if from_env else None)
-    if candidate is None:
-        parser.error(f"no library given and ${LIBRARY_ENV_VAR} is not set")
-    library = candidate.expanduser().resolve()
-    if not library.is_dir():
-        parser.error(f"library folder not found: {library}")
-    return library
-
-
-def _make_stdout_unicode_safe() -> None:
-    # Film titles contain characters (`’`, accents) a cp1252 console cannot
-    # encode; replacing them beats crashing the logging handler.
-    if isinstance(sys.stdout, io.TextIOWrapper):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 
 def _confirm(operation_count: int, deletion_count: int) -> bool:
@@ -169,10 +152,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     """
     parser = _build_parser()
     args = parser.parse_args(argv)
-    library = _resolve_library(parser, args.library)
+    library = resolve_library(parser, args.library)
     log_file: Path = (args.log_file or default_log_path()).resolve()
 
-    _make_stdout_unicode_safe()
+    make_stdout_unicode_safe()
     configure_logging(log_file, logging.DEBUG if args.verbose else logging.INFO)
     logger.info("Library: %s", library, extra={"ctx": {"library": str(library)}})
 
