@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pytest
@@ -60,10 +60,12 @@ class FakeSync:
     passing_word: str | None = "Bonjour"
     corrected: bool = False
     checked: list[str] = field(default_factory=list)
+    audio_indexes: list[int] = field(default_factory=list)
 
-    def check(self, video: Path, subtitle: Path) -> SyncVerdict:
+    def check(self, video: Path, subtitle: Path, audio_index: int = 0) -> SyncVerdict:
         text = subtitle.read_text(encoding="utf-8")
         self.checked.append(text)
+        self.audio_indexes.append(audio_index)
         step = Measurement("a", 0.0, 1.0, None)
         if self.passing_word is None or self.passing_word not in text:
             return SyncVerdict(False, None, (step,), None)
@@ -400,3 +402,14 @@ def test_attempt_outcomes_are_recorded(
 
 def _accepted(file_id: int) -> Attempt:
     return Attempt(file_id, "up", "rel", AttemptOutcome.ACCEPTED)
+
+
+def test_sync_check_uses_the_plan_audio_track(
+    folder: FilmFolder, state: StateStore, tmp_path: Path
+) -> None:
+    rig = Rig()
+    plan = replace(_source_plan(folder, 1), audio_index=2)
+
+    rig.pipeline(state, tmp_path / "w").apply(plan, rig.budget)
+
+    assert rig.sync.audio_indexes == [2]

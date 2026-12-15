@@ -58,6 +58,8 @@ class FilmPlan:
 
     ``reason`` is set when the film is already settled at plan time
     (skipped or failed); otherwise ``action`` says what to do.
+    ``audio_index`` is the original version's audio stream, the reference
+    of the sync check.
     """
 
     folder: FilmFolder
@@ -70,6 +72,7 @@ class FilmPlan:
     reusable: int | None = None
     forced_candidate: int | None = None
     expects_pending_quota: bool = False
+    audio_index: int = 0
 
     @property
     def needs_download(self) -> bool:
@@ -163,12 +166,13 @@ class Planner:
             media = self._probe.probe(folder.video)
         except ProbeError as error:
             return FilmPlan(folder, reason=Reason.NOT_ORGANIZED, detail=str(error))
+        original_language = self._state.film(folder.name).original_language
         decision = decide(
             media,
             is_locked=self._is_locked(folder.video),
             has_local_srt=folder.local_srt is not None,
             film=folder.name,
-            original_language=self._state.film(folder.name).original_language,
+            original_language=original_language,
         )
         logger.info(
             "decision",
@@ -180,7 +184,12 @@ class Planner:
                 }
             },
         )
-        return FilmPlan(folder, action=decision.action, reason=decision.reason)
+        return FilmPlan(
+            folder,
+            action=decision.action,
+            reason=decision.reason,
+            audio_index=media.original_audio_index(original_language),
+        )
 
     def _search(
         self, settled: FilmPlan, video: Path, identity: FilmIdentity

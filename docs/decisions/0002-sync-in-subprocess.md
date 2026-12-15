@@ -22,9 +22,13 @@ and pulls heavy dependencies (numpy, VAD libraries). alass is GPL-3.0.
   webrtc scored the documentary Dear Zachary negative, auditok aligned it).
   The JSON line names the detector used (`vad`). silero was rejected: it
   needs torch.
+- ffsubsync is told the original version's audio stream (`--reference-stream`
+  `a:N`; added 2026-12-15) instead of ffmpeg's default pick, which favours
+  the stream with most channels, often a 5.1 dub. alass has no such option;
+  its output is re-measured on the right stream anyway.
 - The worker caches a video's speech track as `.npz` (ffsubsync's own
   serialized-speech format, accepted as a reference) under `work/speech/`,
-  keyed by file name, size and mtime; measurements a, b and c of every
+  keyed by file name, size, mtime and audio stream; measurements a, b and c of every
   candidate then skip the audio decoding (added 2026-12-15: same offsets,
   61 s -> 35 s for two steps on a warm disk).
 - alass is invoked as a separate executable (Windows release binary) with

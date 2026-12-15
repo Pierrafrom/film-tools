@@ -126,7 +126,9 @@ Sync
   (c) otherwise, or IF (b) fails, an alass correction followed by an
   ffsubsync measurement of alass's output. Each tool call is capped at
   5 min (2 min was too short for 8 GB DTS-HD files); a call that times out
-  or errors counts as a failed step and is logged as a WARNING. Each
+  or errors counts as a failed step and is logged as a WARNING. Every
+  ffsubsync measurement uses the original version's audio stream as its
+  reference (audio track 1, or the first track in the R4c language). Each
   ffsubsync measurement uses its default voice detector first and, IF that
   one reports a low-quality alignment, retries once with `auditok`.
 - R12: A subtitle passes WHEN one of the measurements above reports an

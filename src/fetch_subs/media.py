@@ -86,6 +86,25 @@ class MediaInfo:
             return None
         return normalize_language(self.audio_languages[0])
 
+    def original_audio_index(self, original_language: str | None) -> int:
+        """Return the original version's position among the audio streams.
+
+        Args:
+            original_language: Recorded override (R4c), or ``None``.
+
+        Returns:
+            The first audio stream in ``original_language``; audio track 1
+            (index 0) when no language is given or none matches (R4b).
+        """
+        wanted = normalize_language(original_language)
+        if wanted is None:
+            return 0
+        for index, language in enumerate(self.audio_languages):
+            found = normalize_language(language)
+            if found == wanted or (is_french(found) and is_french(wanted)):
+                return index
+        return 0
+
     @property
     def has_complete_french_subtitle(self) -> bool:
         """Tell whether a complete French track is already embedded (rule 3)."""

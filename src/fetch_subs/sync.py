@@ -74,6 +74,15 @@ class SyncVerdict:
     output: Path | None
 
 
+@dataclass(frozen=True, slots=True)
+class _Reference:
+    """What every measurement of one check is aligned against."""
+
+    video: Path
+    audio_index: int
+    speech: Path | None
+
+
 class SyncEngine:
     """Run the three-step sync check with ffsubsync (worker) and alass."""
 
@@ -106,14 +115,23 @@ class SyncEngine:
         self._timeout = timeout_s
         self._speech_dir = speech_dir
 
-    def check(self, video: Path, subtitle: Path) -> SyncVerdict:
-        """Check ``subtitle`` against ``video`` and correct it if possible."""
+    def check(self, video: Path, subtitle: Path, audio_index: int = 0) -> SyncVerdict:
+        """Check ``subtitle`` against ``video`` and correct it if possible.
+
+        Args:
+            video: Video whose audio is the timing reference.
+            subtitle: Subtitle to check.
+            audio_index: Position, among the audio streams, of the track to
+                measure against: the original version (R4b/R4c).
+        """
         if self._work.exists():
             shutil.rmtree(self._work)
         self._work.mkdir(parents=True)
-        speech = self._prepare_speech_cache(video)
+        reference = _Reference(
+            video, audio_index, self._prepare_speech_cache(video, audio_index)
+        )
         ffs_output = self._work / "ffsubsync.srt"
-        first = self._measure("a", video, subtitle, ffs_output, speech)
+        first = self._measure("a", reference, subtitle, ffs_output)
         measurements = [first]
         if first.passes:
             return SyncVerdict(True, "original", tuple(measurements), None)
@@ -121,7 +139,7 @@ class SyncEngine:
             return SyncVerdict(False, None, tuple(measurements), None)
         if ffs_output.exists():
             second = self._measure(
-                "b", video, ffs_output, self._work / "check-b.srt", speech
+                "b", reference, ffs_output, self._work / "check-b.srt"
             )
             measurements.append(second)
             if second.passes:
@@ -129,7 +147,7 @@ class SyncEngine:
         alass_output = self._work / "alass.srt"
         if self._run_alass(video, subtitle, alass_output):
             third = self._measure(
-                "c", video, alass_output, self._work / "check-c.srt", speech
+                "c", reference, alass_output, self._work / "check-c.srt"
             )
             measurements.append(third)
             if third.passes:
@@ -139,11 +157,11 @@ class SyncEngine:
     def _measure(
         self,
         step: Literal["a", "b", "c"],
-        video: Path,
+        reference: "_Reference",
         srt_in: Path,
         srt_out: Path,
-        speech: Path | None,
     ) -> Measurement:
+        video = reference.video
         args = [
             self._python,
             "-m",
@@ -151,9 +169,11 @@ class SyncEngine:
             str(video),
             str(srt_in),
             str(srt_out),
+            "--audio-stream",
+            str(reference.audio_index),
         ]
-        if speech is not None:
-            args.append(str(speech))
+        if reference.speech is not None:
+            args += ["--speech-base", str(reference.speech)]
         try:
             completed = self._runner(args, self._timeout)
             lines = [line for line in completed.stdout.splitlines() if line.strip()]
@@ -168,17 +188,17 @@ class SyncEngine:
         logger.info("sync measurement", extra={"ctx": {"step": step, **payload}})
         return measurement
 
-    def _prepare_speech_cache(self, video: Path) -> Path | None:
+    def _prepare_speech_cache(self, video: Path, audio_index: int) -> Path | None:
         """Return ``video``'s cache prefix, deleting every other video's cache.
 
-        The key holds the size and modification time, so a muxed (changed)
-        video never reuses a stale speech track; the pipeline checks one film
-        at a time, so only the current film's files are worth keeping.
+        The key holds the size, modification time and audio stream, so a
+        muxed (changed) video never reuses a stale speech track; the pipeline
+        checks one film at a time, so only its files are worth keeping.
         """
         if self._speech_dir is None:
             return None
         stat = video.stat()
-        key = f"{video.stem}-{stat.st_size}-{stat.st_mtime_ns}"
+        key = f"{video.stem}-{stat.st_size}-{stat.st_mtime_ns}-a{audio_index}"
         self._speech_dir.mkdir(parents=True, exist_ok=True)
         for cached in list(self._speech_dir.iterdir()):
             if not cached.name.startswith(f"{key}."):

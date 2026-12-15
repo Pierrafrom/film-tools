@@ -8,9 +8,8 @@ import pytest
 from fetch_subs.sync import CALL_TIMEOUT_S, Measurement, SyncEngine
 
 VIDEO = Path("film.mkv")
-# python -m module <video> <srt_in> <srt_out> [<speech_base>]
+# python -m module <video> <srt_in> <srt_out> [options]
 SRT_OUT_ARG = 5
-SPEECH_BASE_ARG = 6
 
 
 class FakeTools:
@@ -201,8 +200,9 @@ def test_worker_gets_a_speech_cache_keyed_by_video_size_and_mtime(
     _cached_engine(tmp_path, fake).check(video, srt)
 
     stat = video.stat()
-    expected = tmp_path / "speech" / f"Heat (1995)-5-{stat.st_mtime_ns}"
-    assert fake.calls[0][SPEECH_BASE_ARG] == str(expected)
+    expected = tmp_path / "speech" / f"Heat (1995)-5-{stat.st_mtime_ns}-a0"
+    args = fake.calls[0]
+    assert args[args.index("--speech-base") + 1] == str(expected)
 
 
 def test_speech_caches_of_other_videos_are_pruned(tmp_path: Path, srt: Path) -> None:
@@ -210,7 +210,7 @@ def test_speech_caches_of_other_videos_are_pruned(tmp_path: Path, srt: Path) -> 
     video.write_bytes(b"video")
     speech = tmp_path / "speech"
     speech.mkdir()
-    key = f"Heat (1995)-5-{video.stat().st_mtime_ns}"
+    key = f"Heat (1995)-5-{video.stat().st_mtime_ns}-a0"
     own = speech / f"{key}.default.npz"
     own.write_bytes(b"npz")
     stale = speech / "Heat (1995)-4-1.default.npz"
@@ -229,4 +229,18 @@ def test_without_speech_dir_no_cache_argument_is_passed(
 
     _engine(tmp_path, fake).check(VIDEO, srt)
 
-    assert len(fake.calls[0]) == SPEECH_BASE_ARG
+    assert "--speech-base" not in fake.calls[0]
+
+
+def test_worker_is_told_the_audio_track_and_cache_key_holds_it(
+    tmp_path: Path, srt: Path
+) -> None:
+    video = tmp_path / "Ran (1985).mkv"
+    video.write_bytes(b"video")
+    fake = FakeTools([_measure(0.08)])
+
+    _cached_engine(tmp_path, fake).check(video, srt, audio_index=1)
+
+    args = fake.calls[0]
+    assert args[args.index("--audio-stream") + 1] == "1"
+    assert args[args.index("--speech-base") + 1].endswith("-a1")

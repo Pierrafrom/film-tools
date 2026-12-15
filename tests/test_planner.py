@@ -338,3 +338,17 @@ def test_recorded_original_language_overrides_audio_track_one(
     plan = _planner(FakeSource(), state, probe).plan(root)
 
     assert plan.films[0].reason is Reason.ORIGINAL_FRENCH
+
+
+def test_plan_points_the_sync_check_at_the_original_audio_track(
+    build_library: BuildLibrary, state: StateStore
+) -> None:
+    root = build_library(["Ran (1985)/Ran (1985).mkv"])
+    probe = FakeProbe(
+        {"Ran (1985)": MediaInfo(60.0, ("eng", "jpn"), (), stream_count=3)}
+    )
+    state.record_original_language("Ran (1985)", "jpn")
+
+    plan = _planner(FakeSource(), state, probe).plan(root)
+
+    assert plan.films[0].audio_index == 1
