@@ -33,7 +33,12 @@ class Decision:
 
 
 def decide(
-    media: MediaInfo, *, is_locked: bool, has_local_srt: bool, film: str = ""
+    media: MediaInfo,
+    *,
+    is_locked: bool,
+    has_local_srt: bool,
+    film: str = "",
+    original_language: str | None = None,
 ) -> Decision:
     """Apply the spec's decision rules to one video.
 
@@ -42,13 +47,16 @@ def decide(
         is_locked: Whether another process still writes the file (rule 1).
         has_local_srt: Whether ``Subs/Title (Year).fr.srt`` exists (rule 4).
         film: Film folder name, only used to make the R4b warning readable.
+        original_language: Recorded override (R4c); when set, it replaces
+            the language of audio track 1.
 
     Returns:
         The first matching rule's action.
     """
     if is_locked:
         return Decision(Action.SKIP, Reason.LOCKED)
-    if media.original_language is None:
+    original_language = original_language or media.original_language
+    if original_language is None:
         logger.warning(
             "%s: original language unknown, treated as not French",
             film or "video",
@@ -56,7 +64,7 @@ def decide(
                 "ctx": {"film": film, "audio_languages": list(media.audio_languages)}
             },
         )
-    elif is_french(media.original_language):
+    elif is_french(original_language):
         return Decision(Action.SKIP, Reason.ORIGINAL_FRENCH)
     if media.has_complete_french_subtitle:
         return Decision(Action.SKIP, Reason.ALREADY_EMBEDDED)

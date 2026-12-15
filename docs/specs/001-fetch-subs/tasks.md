@@ -108,6 +108,15 @@ same commit. Common gate after every task:
 - [x] T25: Docs and coverage pass — README usage, `docs/architecture.md` final, `audit-docs` clean, coverage ≥ 80 %
   - Verify: `uv run pytest` passes with the coverage gate; `uv run pre-commit run --all-files` passes
 
+## Follow-ups after the first real run (2026-12-14)
+
+- [x] T26: Sync timeout 120 s → 300 s, failed measurements logged as WARNING (R11)
+  - Verify: `uv run pytest tests/test_sync.py` passes
+- [x] T27: auditok retry when ffsubsync's default VAD reports a low-quality alignment (R11)
+  - Verify: `uv run pytest tests/test_sync_worker.py` passes
+- [x] T28: `fetch-subs set-original` override of the original language (R4c)
+  - Verify: `uv run pytest tests/test_state.py tests/test_decision.py tests/test_planner.py tests/test_cli.py` passes
+
 ## Final verification
 
 1. `uv run fetch-subs "C:\Users\pierr\Videos\Films" --dry-run` — every film listed with an action or reason; no file modified (compare `Get-ChildItem -Recurse | Get-FileHash` before/after on the test films); quota unchanged.

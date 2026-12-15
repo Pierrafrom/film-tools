@@ -1,4 +1,4 @@
-"""Command line: ``fetch-subs [LIBRARY] [options]`` and ``fetch-subs upload``.
+"""Command line: ``fetch-subs [LIBRARY] [options]``, ``upload`` and ``set-original``.
 
 Exit codes: 0 success, cancelled or skips only; 1 at least one film
 ``failed``; 2 usage or environment error (spec "Contracts").
@@ -6,6 +6,7 @@ Exit codes: 0 success, cancelled or skips only; 1 at least one film
 
 import argparse
 import logging
+import re
 import sys
 from collections import Counter
 from collections.abc import Callable, Sequence
@@ -21,9 +22,12 @@ from fetch_subs.logging_config import configure_logging, log_path
 from fetch_subs.opensubtitles import OpenSubtitlesError
 from fetch_subs.plan import FilmStatus, RunReport
 from fetch_subs.planner import FilmPlan, Plan
+from fetch_subs.state import StateStore
 
 EXIT_USAGE = 2
 UPLOAD_COMMAND = "upload"
+SET_ORIGINAL_COMMAND = "set-original"
+_LANGUAGE_CODE = re.compile(r"[A-Za-z]{2,3}")
 _YES = frozenset({"y", "yes", "o", "oui"})
 
 
@@ -95,6 +99,44 @@ def build_upload_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--film", help='only this film folder, e.g. "Heat (1995)"')
     return parser
+
+
+def _language_code(value: str) -> str:
+    """Accept a two- or three-letter ISO 639 code, lower-cased."""
+    if not _LANGUAGE_CODE.fullmatch(value):
+        raise argparse.ArgumentTypeError(f"not an ISO 639 code: {value!r}")
+    return value.lower()
+
+
+def build_set_original_parser() -> argparse.ArgumentParser:
+    """Return the argument parser of ``fetch-subs set-original`` (R4c)."""
+    parser = argparse.ArgumentParser(
+        prog="fetch-subs set-original",
+        description="Record a film's original language when audio track 1 "
+        "is not the original version (e.g. a dub placed first).",
+    )
+    parser.add_argument(
+        "library",
+        nargs="?",
+        type=Path,
+        help="library root (default: $ORGANIZE_FILMS_LIBRARY)",
+    )
+    parser.add_argument(
+        "--film", required=True, help='film folder, e.g. "Disco Boy (2023)"'
+    )
+    parser.add_argument(
+        "--language",
+        required=True,
+        type=_language_code,
+        help="ISO 639 code of the original version, e.g. fre, jpn",
+    )
+    return parser
+
+
+_SUBCOMMAND_PARSERS: dict[str, Callable[[], argparse.ArgumentParser]] = {
+    UPLOAD_COMMAND: build_upload_parser,
+    SET_ORIGINAL_COMMAND: build_set_original_parser,
+}
 
 
 def _plan_line(film: FilmPlan) -> str:
@@ -172,6 +214,17 @@ def _upload(exporter: Exporter, library: Path, film: str | None, out: TextIO) ->
     return 0
 
 
+def _set_original(
+    state: StateStore, library: Path, film: str, language: str, out: TextIO
+) -> int:
+    if not (library / film).is_dir():
+        out.write(f"fetch-subs: no film folder {film!r} in {library}\n")
+        return EXIT_USAGE
+    state.record_original_language(film, language)
+    out.write(f"{film}: original language {language}\n")
+    return 0
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -181,13 +234,15 @@ def main(
     confirm: Callable[[TextIO], bool] = _confirm,
     console: TextIO | None = None,
 ) -> int:
-    """Run ``fetch-subs`` or ``fetch-subs upload``; return the exit code."""
+    """Run ``fetch-subs`` or one of its subcommands; return the exit code."""
     out = console or sys.stdout
     arguments = list(sys.argv[1:] if argv is None else argv)
-    is_upload = arguments[:1] == [UPLOAD_COMMAND]
-    parser = build_upload_parser() if is_upload else build_parser()
-    args = parser.parse_args(arguments[1:] if is_upload else arguments)
-    if not is_upload and args.candidate is not None and args.film is None:
+    command = (
+        arguments[0] if arguments[:1] and arguments[0] in _SUBCOMMAND_PARSERS else None
+    )
+    parser = _SUBCOMMAND_PARSERS[command]() if command else build_parser()
+    args = parser.parse_args(arguments[1:] if command else arguments)
+    if command is None and args.candidate is not None and args.film is None:
         parser.error("--candidate needs --film")
     library = resolve_library(parser, args.library)
     try:
@@ -198,8 +253,11 @@ def main(
     configure_logging(
         log_path(settings.state_dir), logging.WARNING, settings.credentials.secrets()
     )
+    if command == SET_ORIGINAL_COMMAND:
+        state = StateStore(settings.state_dir)
+        return _set_original(state, library, args.film, args.language, out)
     try:
-        if is_upload:
+        if command == UPLOAD_COMMAND:
             with exporter_factory(settings) as exporter:
                 return _upload(exporter, library, args.film, out)
         with session_factory(settings, library, out) as session:

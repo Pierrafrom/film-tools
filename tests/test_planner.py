@@ -326,3 +326,15 @@ def test_forced_candidate_needs_a_film(
 ) -> None:
     with pytest.raises(ValueError, match="--film"):
         _planner(FakeSource(), state).plan(build_library([]), forced_candidate=77)
+
+
+def test_recorded_original_language_overrides_audio_track_one(
+    build_library: BuildLibrary, state: StateStore
+) -> None:
+    root = build_library(["Climax (2018)/Climax (2018).mkv"])
+    probe = FakeProbe({"Climax (2018)": ENGLISH})
+    state.record_original_language("Climax (2018)", "fre")
+
+    plan = _planner(FakeSource(), state, probe).plan(root)
+
+    assert plan.films[0].reason is Reason.ORIGINAL_FRENCH

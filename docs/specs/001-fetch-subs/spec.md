@@ -85,6 +85,10 @@ Selection
   tag of the video's first audio stream (in this library the original
   version is conventionally track 1); IF that tag is missing or `und` THEN
   the film is treated as not French and a WARNING is logged.
+- R4c: WHERE an original language was recorded for a film with
+  `fetch-subs set-original`, the system shall use it instead of R4b's audio
+  track 1 (for files whose track 1 is a dub). The override is kept in the
+  state directory and never written into the library.
 
 Sourcing
 - R5: The system shall search OpenSubtitles by moviehash, by IMDb id and by
@@ -237,6 +241,7 @@ Upload (API upload gated on Q2; until then only R26 and R29 apply)
 - CLI:
   - `fetch-subs [LIBRARY] [--dry-run] [--yes] [--film "Title (Year)"] [--candidate ID]`
   - `fetch-subs upload [LIBRARY] [--film "Title (Year)"]`
+  - `fetch-subs set-original [LIBRARY] --film "Title (Year)" --language CODE` (R4c): no login; exit 2 if the film folder does not exist or CODE is not a 2-3 letter ISO 639 code.
   - `LIBRARY` defaults to `ORGANIZE_FILMS_LIBRARY`.
   - `--candidate` forces one OpenSubtitles file id for one `--film` (used by `/subs`).
   - Exit codes: 0 success, cancelled or skips only; 1 at least one `failed`; 2 usage or environment error. `locked` and `pending-*` never cause 1.

@@ -66,7 +66,7 @@ flowchart TD
 
 The original language is read from audio track 1 (spec R4b). A file whose
 track 1 is a dub (seen: `Disco Boy (2023)`, Turkish dub first) is judged on
-that dub: its sync check fails and nothing is embedded; `/subs` points it out.
+that dub. `fetch-subs set-original --film "<film>" --language <code>` records the real original language in `state.json` (R4c); later runs use it.
 
 Details: [spec](specs/001-fetch-subs/spec.md),
 [plan](specs/001-fetch-subs/plan.md), [ADRs](decisions/).

@@ -2,7 +2,8 @@
 
 Layout under the state directory::
 
-    state.json                         attempts, pre-mux hash, embedded source
+    state.json                         attempts, pre-mux hash, embedded source,
+                                       original-language override
     downloads/<Title (Year)>/<id>.srt  raw downloaded bytes, never fetched twice
     originals/<Title (Year)>/<label>[-<timestamp>].srt
 
@@ -12,7 +13,7 @@ Every write of ``state.json`` goes through a temporary file and an atomic
 
 import json
 from collections.abc import Callable
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
@@ -58,6 +59,7 @@ class FilmState:
     attempts: tuple[Attempt, ...] = field(default_factory=tuple)
     pre_mux: MovieHash | None = None
     embedded: Embedded | None = None
+    original_language: str | None = None
 
 
 def _film_from_json(data: dict[str, Any]) -> FilmState:
@@ -71,6 +73,7 @@ def _film_from_json(data: dict[str, Any]) -> FilmState:
         attempts=attempts,
         pre_mux=MovieHash(**pre_mux) if pre_mux else None,
         embedded=Embedded(**embedded) if embedded else None,
+        original_language=data.get("original_language"),
     )
 
 
@@ -79,6 +82,7 @@ def _film_to_json(state: FilmState) -> dict[str, Any]:
         "attempts": [asdict(attempt) for attempt in state.attempts],
         "pre_mux": asdict(state.pre_mux) if state.pre_mux else None,
         "embedded": asdict(state.embedded) if state.embedded else None,
+        "original_language": state.original_language,
     }
 
 
@@ -119,21 +123,26 @@ class StateStore:
         """Append a downloaded candidate's outcome, stamped with the current time."""
         stamped = Attempt(**{**asdict(attempt), "at": self._clock().isoformat()})
         state = self.film(name)
-        self._update(
-            name, FilmState(state.attempts + (stamped,), state.pre_mux, state.embedded)
-        )
+        self._update(name, replace(state, attempts=(*state.attempts, stamped)))
 
     def record_pre_mux(self, name: str, moviehash: MovieHash) -> None:
         """Remember the video's hash and size before muxing changes them."""
-        state = self.film(name)
-        self._update(name, FilmState(state.attempts, moviehash, state.embedded))
+        self._update(name, replace(self.film(name), pre_mux=moviehash))
 
     def record_embedded(self, name: str, *, source: str, corrected: bool) -> None:
         """Remember which subtitle was embedded and whether it was corrected."""
-        state = self.film(name)
-        self._update(
-            name, FilmState(state.attempts, state.pre_mux, Embedded(source, corrected))
-        )
+        embedded = Embedded(source, corrected)
+        self._update(name, replace(self.film(name), embedded=embedded))
+
+    def record_original_language(self, name: str, language: str) -> None:
+        """Override the original language read from audio track 1 (spec R4c).
+
+        Args:
+            name: Film folder name.
+            language: ISO 639 code of the original version, e.g. ``fre``.
+        """
+        override = language.strip().lower()
+        self._update(name, replace(self.film(name), original_language=override))
 
     def save_download(self, name: str, file_id: int, content: bytes) -> Path:
         """Keep the raw bytes of a download so it is never fetched again."""
