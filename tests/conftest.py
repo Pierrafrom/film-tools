@@ -1,4 +1,4 @@
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 
 import pytest
@@ -20,6 +20,25 @@ def build_library(tmp_path: Path) -> BuildLibrary:
             else:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(relative, encoding="utf-8")
+        return root
+
+    return _build
+
+
+BuildSizedLibrary = Callable[[Mapping[str, int]], Path]
+
+
+@pytest.fixture
+def build_sized_library(tmp_path: Path) -> BuildSizedLibrary:
+    """Build a fake library from ``{relative path: size in bytes}``."""
+
+    def _build(sizes: Mapping[str, int]) -> Path:
+        root = tmp_path / "Films"
+        root.mkdir(exist_ok=True)
+        for relative, size in sizes.items():
+            target = root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b"x" * size)
         return root
 
     return _build
