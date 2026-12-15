@@ -17,6 +17,11 @@ and pulls heavy dependencies (numpy, VAD libraries). alass is GPL-3.0.
   `framerate_scale_factor`, `sync_was_successful`) inside
   `python -m fetch_subs.sync_worker`, a child process that prints one JSON
   line. The parent enforces the timeout by killing the child.
+- Inside the worker, a low-quality result from ffsubsync's default voice
+  detector (webrtc) is retried once with `--vad auditok` (added 2026-12-15:
+  webrtc scored the documentary Dear Zachary negative, auditok aligned it).
+  The JSON line names the detector used (`vad`). silero was rejected: it
+  needs torch.
 - alass is invoked as a separate executable (Windows release binary) with
   an argument list; it is never linked or vendored.
 - Whatever tool corrected the file, the pass/fail verdict comes from a
