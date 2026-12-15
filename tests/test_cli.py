@@ -5,6 +5,7 @@ import pytest
 
 from conftest import BuildLibrary
 from organize_films import cli
+from organize_films.cli_common import LIBRARY_ENV_VAR
 from organize_films.executor import ExecutionResult
 from organize_films.operations import Plan, Skip, SkipReason
 
@@ -97,7 +98,7 @@ def test_library_falls_back_to_environment_variable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     root = build_library(MESSY)
-    monkeypatch.setenv(cli.LIBRARY_ENV_VAR, str(root))
+    monkeypatch.setenv(LIBRARY_ENV_VAR, str(root))
 
     code = cli.main(["--dry-run", "--log-file", str(log_file)])
 
@@ -105,7 +106,7 @@ def test_library_falls_back_to_environment_variable(
 
 
 def test_missing_library_is_a_usage_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv(cli.LIBRARY_ENV_VAR, raising=False)
+    monkeypatch.delenv(LIBRARY_ENV_VAR, raising=False)
 
     with pytest.raises(SystemExit) as exit_info:
         cli.main(["--dry-run"])
@@ -225,7 +226,7 @@ def test_module_entry_point_delegates_to_main(monkeypatch: pytest.MonkeyPatch) -
     import runpy
 
     monkeypatch.setattr("sys.argv", ["organize-films", "--dry-run"])
-    monkeypatch.delenv(cli.LIBRARY_ENV_VAR, raising=False)
+    monkeypatch.delenv(LIBRARY_ENV_VAR, raising=False)
 
     with pytest.raises(SystemExit) as exit_info:
         runpy.run_module("organize_films", run_name="__main__")
