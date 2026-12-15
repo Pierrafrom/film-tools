@@ -192,6 +192,12 @@ Run
   plus the mux margin, ffsubsync, `state.json`, the run lock (R21d) and
   the OpenSubtitles login with today's quota; it shall exit 0 when all
   pass, 2 otherwise, and change nothing.
+- R31: `--folder FOLDER` shall replace `LIBRARY` and `--film`: a folder
+  holding a video (or its `Subs/`) targets that film in the library above
+  it (above its collection if any); any other folder is a library. A
+  missing folder, or `--folder` with `LIBRARY` or `--film`, is a usage
+  error (exit 2). An Explorer folder-menu entry (per-user, removable) runs
+  it on the right-clicked folder with the usual plan and confirmation.
 - R22: At the end of each run the system shall print a report (each film:
   `done`, `skipped`, `pending-*` or `failed`, with its reason; mapping:
   `skipped` = `locked`, `original-french`, `already-embedded`,
@@ -252,6 +258,7 @@ Upload (API upload gated on Q2; until then only R26 and R29 apply)
 - CLI:
   - `fetch-subs [LIBRARY] [--dry-run] [--yes] [--film "Title (Year)"] [--candidate ID]`
   - `fetch-subs upload [LIBRARY] [--film "Title (Year)"]`
+  - `fetch-subs --folder FOLDER [--dry-run] [--yes]` (R31).
   - `fetch-subs doctor [LIBRARY]` (R30): read-only; exit 0 all checks pass, 2 otherwise.
   - `fetch-subs set-original [LIBRARY] --film "Title (Year)" --language CODE` (R4c): no login; exit 2 if the film folder does not exist or CODE is not a 2-3 letter ISO 639 code.
   - `LIBRARY` defaults to `ORGANIZE_FILMS_LIBRARY`.

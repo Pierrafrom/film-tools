@@ -54,6 +54,9 @@ flowchart TD
 | `report.py`                  | Console summary, `reports/<ts>.json`, `latest.json`                   |
 | `upload.py`                  | Export bundle for manual upload (REST upload unconfirmed)             |
 
+`scripts/explorer/`: `Install-ExplorerMenu.ps1` (HKCU folder-menu entry)
+and `Invoke-FetchSubs.ps1` (the entry's launcher, `fetch-subs --folder`).
+
 ## Safety properties
 
 - The planner never downloads or writes; only login, quota and search calls

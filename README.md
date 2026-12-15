@@ -19,6 +19,7 @@ Requires `ffmpeg`, `ffprobe`, `alass` on `PATH` and the three
 
 ```text
 fetch-subs [LIBRARY] [--dry-run] [--yes] [--film "Title (Year)"] [--candidate ID]
+fetch-subs --folder FOLDER [--dry-run] [--yes]
 fetch-subs upload [LIBRARY] [--film "Title (Year)"]
 fetch-subs doctor [LIBRARY]
 fetch-subs set-original [LIBRARY] --film "Title (Year)" --language CODE
@@ -42,6 +43,12 @@ fetch-subs set-original [LIBRARY] --film "Title (Year)" --language CODE
   environment error.
 - `upload` exports subtitles this tool corrected (and embedded local ones) to
   `%LOCALAPPDATA%\fetch-subs\upload\` for manual upload.
+- `--folder` takes any folder of the library: a film folder (or its `Subs/`)
+  plans that film, the library or a collection plans all of it.
+- Explorer: `scripts/explorer/Install-ExplorerMenu.ps1` adds *Search French
+  subtitles (fetch-subs)* to the folder menu (Windows 11: *Show more options*);
+  it shows the plan, asks before applying and keeps the window open.
+  `-Uninstall` removes it.
 - After a run, the `/subs` Claude skill ([skills/subs](skills/subs/SKILL.md))
   explains failed and pending films and retries them on request.
 

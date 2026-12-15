@@ -21,6 +21,7 @@ from organize_films.cli_common import make_stdout_unicode_safe, resolve_library
 from fetch_subs.app import open_exporter, open_session
 from fetch_subs.config import ConfigurationError, Settings
 from fetch_subs.doctor import Check, run_doctor
+from fetch_subs.library import resolve_folder
 from fetch_subs.logging_config import configure_logging, log_path
 from fetch_subs.opensubtitles import OpenSubtitlesError
 from fetch_subs.plan import FilmStatus, RunReport
@@ -81,6 +82,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--yes", action="store_true", help="apply without asking")
     parser.add_argument("--film", help='only this film folder, e.g. "Heat (1995)"')
+    parser.add_argument(
+        "--folder",
+        type=Path,
+        help="film folder or library picked in Explorer; replaces LIBRARY and --film",
+    )
     parser.add_argument(
         "--candidate",
         type=int,
@@ -246,6 +252,15 @@ def _set_original(
     return 0
 
 
+def _target_folder(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """Replace ``--folder`` by the library and film it designates (R31)."""
+    if args.library is not None or args.film is not None:
+        parser.error("--folder replaces LIBRARY and --film")
+    if not args.folder.is_dir():
+        parser.error(f"--folder: {args.folder} is not a folder")
+    args.library, args.film = resolve_folder(args.folder.resolve())
+
+
 def _print_checks(checks: Sequence[Check], out: TextIO) -> int:
     for check in checks:
         status = "OK" if check.ok else "FAIL"
@@ -273,6 +288,8 @@ def main(
     )
     parser = _SUBCOMMAND_PARSERS[command]() if command else build_parser()
     args = parser.parse_args(arguments[1:] if command else arguments)
+    if command is None and args.folder is not None:
+        _target_folder(parser, args)
     if command is None and args.candidate is not None and args.film is None:
         parser.error("--candidate needs --film")
     library = resolve_library(parser, args.library)

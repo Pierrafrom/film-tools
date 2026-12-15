@@ -140,3 +140,33 @@ def scan_library(root: Path, film_filter: str | None = None) -> list[FilmFolder]
         if film is not None
     ]
     return sorted(films, key=lambda film: film.name.casefold())
+
+
+def _has_video(directory: Path) -> bool:
+    return any(
+        entry.is_file() and entry.suffix.lower() in VIDEO_EXTENSIONS
+        for entry in directory.iterdir()
+    )
+
+
+def resolve_folder(folder: Path) -> tuple[Path, str | None]:
+    """Turn any folder of a library into a library root and an optional film.
+
+    Used by the Explorer menu (R31): a film folder (or its ``Subs/``) gives
+    the library that holds it, above a collection if any, and the film's
+    name; any other folder (library root, collection) is a library itself.
+
+    Args:
+        folder: Folder chosen by the user.
+
+    Returns:
+        ``(library, film)``; ``film`` is ``None`` for a whole library.
+    """
+    if folder.name.casefold() == SUBTITLES_DIRECTORY.casefold():
+        folder = folder.parent
+    if not _has_video(folder):
+        return folder, None
+    library = folder.parent
+    if COLLECTION_SUFFIX.search(library.name):
+        library = library.parent
+    return library, folder.name
