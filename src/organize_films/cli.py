@@ -8,6 +8,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from organize_films.after_apply import AFTER_APPLY_ENV_VAR, run_after_apply
 from organize_films.executor import PlanExecutor
 from organize_films.logging_config import configure_logging, default_log_path
 from organize_films.operations import Plan, Skip, SkipReason
@@ -36,7 +37,8 @@ def _build_parser() -> argparse.ArgumentParser:
             "  organize-films D:\\Films             preview, then ask before applying\n"
             "  organize-films D:\\Films --dry-run   preview only\n"
             "  organize-films D:\\Films --yes       apply without asking\n"
-            f"  set {LIBRARY_ENV_VAR}=D:\\Films     then plain `organize-films` works"
+            f"  set {LIBRARY_ENV_VAR}=D:\\Films     then plain `organize-films` works\n"
+            f"  set {AFTER_APPLY_ENV_VAR}=fetch-subs --yes   run after each apply"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -177,13 +179,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     plan = LibraryPlanner(library).plan()
     _report_plan(plan)
     exit_code = EXIT_OK
-    if plan.is_empty:
-        logger.info("Nothing to do: the library is already organized.")
-    elif args.dry_run:
+    run_hook = False
+    if args.dry_run:
         logger.info("Dry run: nothing was changed.")
+    elif plan.is_empty:
+        logger.info("Nothing to do: the library is already organized.")
+        run_hook = True
     elif args.yes or _confirm(len(plan.operations), len(plan.deletions)):
         exit_code = _apply(plan)
+        run_hook = True
     else:
         logger.info("Cancelled: nothing was changed.")
+    if run_hook:
+        run_after_apply(library)
     logger.info("Log: %s", log_file)
     return exit_code

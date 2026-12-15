@@ -231,3 +231,59 @@ def test_module_entry_point_delegates_to_main(monkeypatch: pytest.MonkeyPatch) -
         runpy.run_module("organize_films", run_name="__main__")
 
     assert exit_info.value.code == 2
+
+
+@pytest.fixture
+def hook_calls(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
+    calls: list[Path] = []
+
+    def record(library: Path) -> int:
+        calls.append(library)
+        return 0
+
+    monkeypatch.setattr(cli, "run_after_apply", record)
+    return calls
+
+
+def test_after_apply_hook_runs_after_applying(
+    build_library: BuildLibrary, log_file: Path, no_prompt: None, hook_calls: list[Path]
+) -> None:
+    root = build_library(MESSY)
+
+    cli.main([str(root), "--yes", "--log-file", str(log_file)])
+
+    assert hook_calls == [root.resolve()]
+
+
+def test_after_apply_hook_runs_on_an_already_organized_library(
+    build_library: BuildLibrary, log_file: Path, no_prompt: None, hook_calls: list[Path]
+) -> None:
+    root = build_library(sorted(CANONICAL))
+
+    cli.main([str(root), "--yes", "--log-file", str(log_file)])
+
+    assert hook_calls == [root.resolve()]
+
+
+def test_after_apply_hook_skipped_on_dry_run(
+    build_library: BuildLibrary, log_file: Path, no_prompt: None, hook_calls: list[Path]
+) -> None:
+    root = build_library(sorted(CANONICAL))
+
+    cli.main([str(root), "--dry-run", "--log-file", str(log_file)])
+
+    assert hook_calls == []
+
+
+def test_after_apply_hook_skipped_when_cancelled(
+    build_library: BuildLibrary,
+    log_file: Path,
+    hook_calls: list[Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = build_library(MESSY)
+    monkeypatch.setattr("builtins.input", lambda prompt="": "n")
+
+    cli.main([str(root), "--log-file", str(log_file)])
+
+    assert hook_calls == []
