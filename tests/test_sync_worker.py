@@ -145,7 +145,7 @@ def test_auditok_fallback_uses_its_own_speech_cache(tmp_path: Path) -> None:
     assert payload["vad"] == FALLBACK_VAD
 
 
-def test_main_passes_optional_speech_base(
+def test_main_passes_audio_stream_and_speech_base(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     seen: dict[str, object] = {}
@@ -156,7 +156,33 @@ def test_main_passes_optional_speech_base(
 
     monkeypatch.setattr("fetch_subs.sync_worker.measure", spy)
 
-    main(["v.mkv", "in.srt", "out.srt", "C:/cache/film-1-2"])
+    main(["v.mkv", "in.srt", "out.srt", "--audio-stream", "1", "--speech-base", "C:/k"])
 
-    assert seen == {"speech_base": "C:/cache/film-1-2"}
+    assert seen == {"audio_stream": 1, "speech_base": "C:/k"}
     capsys.readouterr()
+
+
+def test_audio_stream_is_passed_to_ffsubsync_and_the_extractor(tmp_path: Path) -> None:
+    fake, extractor = FakeFfsubsync([SUCCESS, SUCCESS]), FakeExtractor()
+
+    measure("v.mkv", "in.srt", "out.srt", fake, audio_stream=1)
+    measure(
+        "v.mkv",
+        "in.srt",
+        "out.srt",
+        fake,
+        audio_stream=1,
+        speech_base=str(tmp_path / "k"),
+        extractor=extractor,
+    )
+
+    assert fake.calls[0] == [
+        "v.mkv",
+        "-i",
+        "in.srt",
+        "-o",
+        "out.srt",
+        "--reference-stream",
+        "a:1",
+    ]
+    assert extractor.calls[0][1] == ["--reference-stream", "a:1"]

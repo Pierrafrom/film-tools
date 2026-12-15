@@ -106,7 +106,7 @@ New runtime dependencies (installed 2026-12-14): `httpx` 0.29, `ffsubsync`
 - `originals/<Title (Year)>/<file_id|local>[-<ts>].srt` (R14, R19).
 - `reports/<ts>.json`, `reports/latest.json`; `logs/fetch-subs.jsonl`;
   `upload/<Title (Year)>/` (`.srt` + `info.json`); `run.lock` (R21d).
-- `work/sync/` — one subtitle's intermediate files; `work/speech/<video stem>-<size>-<mtime_ns>.<vad>.npz` — the current film's speech track, decoded once and reused by every measurement (pruned when the next film starts).
+- `work/sync/` — one subtitle's intermediate files; `work/speech/<video stem>-<size>-<mtime_ns>-a<stream>.<vad>.npz` — the current film's speech track, decoded once and reused by every measurement (pruned when the next film starts).
 
 ## Risks and mitigations
 
@@ -146,7 +146,7 @@ New runtime dependencies (installed 2026-12-14): `httpx` 0.29, `ffsubsync`
 | R4 | `nfo.read_imdb_id`, `opensubtitles` features / `test_nfo.py`, `test_planner.py` |
 | R4b | `media.MediaInfo.original_language` / `test_media.py` |
 | R30 | `doctor.Doctor`, `cli` `doctor` / `test_doctor.py`, `test_cli.py` |
-| R4c | `state.StateStore.record_original_language`, `decision.decide(original_language=)`, `cli` `set-original` / `test_state.py`, `test_decision.py`, `test_planner.py`, `test_cli.py` |
+| R4c | `media.MediaInfo.original_audio_index` (sync reference), `state.StateStore.record_original_language`, `decision.decide(original_language=)`, `cli` `set-original` / `test_state.py`, `test_decision.py`, `test_planner.py`, `test_cli.py` |
 | R5 | `opensubtitles` filters + `ranking` pooling and post-filter / `test_opensubtitles.py`, `test_ranking.py` |
 | R6 | `ranking.rank_candidates` / `test_ranking.py` |
 | R7 | `subtitle_file.hearing_impaired_ratio` / `test_subtitle_file.py` |

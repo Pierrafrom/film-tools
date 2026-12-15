@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from fetch_subs.media import MediaProbe, ProbeError, parse_ffprobe
+from fetch_subs.media import MediaInfo, MediaProbe, ProbeError, parse_ffprobe
 
 FIXTURES = Path(__file__).parent / "fixtures" / "ffprobe"
 
@@ -96,3 +96,22 @@ def test_probe_failure_raises_probe_error(tmp_path: Path) -> None:
 
     with pytest.raises(ProbeError, match="Invalid data"):
         MediaProbe(Path("ffprobe"), runner=runner).probe(tmp_path / "x.mkv")
+
+
+@pytest.mark.parametrize(
+    ("audio", "language", "expected"),
+    [
+        (("jpn", "fre"), None, 0),
+        (("tur", "fre"), "fre", 1),
+        (("tur", "fra"), "fre", 1),
+        (("eng", "ita"), "ita", 1),
+        (("eng", "ita"), "jpn", 0),
+        ((), "fre", 0),
+    ],
+)
+def test_original_audio_index_follows_the_original_language(
+    audio: tuple[str | None, ...], language: str | None, expected: int
+) -> None:
+    media = MediaInfo(60.0, audio, (), stream_count=len(audio))
+
+    assert media.original_audio_index(language) == expected

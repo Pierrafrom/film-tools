@@ -4,14 +4,19 @@ Two concurrent runs would each keep their own copy of ``state.json`` in
 memory and overwrite the other's writes. The lock is an operating-system
 lock on ``<state>/run.lock``: the OS drops it when the holding process
 ends, even when it is killed, so a crashed run never blocks the next one.
+Windows releases the lock of a killed process asynchronously, so taking
+the lock retries for a short while before giving up.
 """
 
 import sys
+import time
 from pathlib import Path
 from types import TracebackType
 from typing import IO, Self
 
 LOCK_FILE_NAME = "run.lock"
+ACQUIRE_TIMEOUT_S = 2.0
+_RETRY_INTERVAL_S = 0.1
 
 
 class RunLockedError(RuntimeError):
@@ -49,9 +54,15 @@ def _unlock(handle: IO[bytes]) -> None:
 class RunLock:
     """Context manager holding the run lock of one state directory."""
 
-    def __init__(self, state_dir: Path) -> None:
-        """Prepare the lock of ``state_dir`` (taken on ``__enter__``)."""
+    def __init__(self, state_dir: Path, timeout_s: float = ACQUIRE_TIMEOUT_S) -> None:
+        """Prepare the lock of ``state_dir`` (taken on ``__enter__``).
+
+        Args:
+            state_dir: State directory to protect.
+            timeout_s: How long to retry before deciding another run holds it.
+        """
         self._path = state_dir / LOCK_FILE_NAME
+        self._timeout = timeout_s
         self._handle: IO[bytes] | None = None
 
     def __enter__(self) -> Self:
@@ -63,7 +74,10 @@ class RunLock:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         handle = self._path.open("a+b")
         handle.seek(0)
-        if not _try_lock(handle):
+        deadline = time.monotonic() + self._timeout
+        while not (locked := _try_lock(handle)) and time.monotonic() < deadline:
+            time.sleep(_RETRY_INTERVAL_S)
+        if not locked:
             handle.close()
             raise RunLockedError(
                 f"another fetch-subs run is in progress ({self._path})"
@@ -89,7 +103,7 @@ def is_run_in_progress(state_dir: Path) -> bool:
     if not (state_dir / LOCK_FILE_NAME).exists():
         return False
     try:
-        with RunLock(state_dir):
+        with RunLock(state_dir, timeout_s=0):
             return False
     except RunLockedError:
         return True

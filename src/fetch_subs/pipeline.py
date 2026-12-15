@@ -49,8 +49,8 @@ class Downloader(Protocol):
 class SyncChecker(Protocol):
     """`SyncEngine` as the pipeline sees it."""
 
-    def check(self, video: Path, subtitle: Path) -> SyncVerdict:
-        """Check and possibly correct ``subtitle`` against ``video``."""
+    def check(self, video: Path, subtitle: Path, audio_index: int = 0) -> SyncVerdict:
+        """Check and possibly correct ``subtitle`` against ``video``'s audio stream."""
         ...
 
 
@@ -204,7 +204,7 @@ class FilmPipeline:
             checked = self._work / f"{source.label}.srt"
             self._work.mkdir(parents=True, exist_ok=True)
             checked.write_bytes(document.to_bytes())
-            verdict = self._sync.check(video, checked)
+            verdict = self._sync.check(video, checked, plan.audio_index)
             problem = "" if verdict.passed else SYNC_FAILED
         if problem or verdict is None or document is None:
             self._record(plan, source, AttemptOutcome.REJECTED, problem)
