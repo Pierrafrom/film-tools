@@ -35,7 +35,7 @@ Package `src/fetch_subs/`:
 | `candidate.py` | Candidate facts, R5 exclusions (incl. forced), film identity by IMDb id | `Candidate` (frozen dataclass) |
 | `ranking.py` | Pool, dedupe, post-filter R5 exclusions, drop tried ids, rank (R5, R6, R8) | `rank_candidates(candidates, quality_tokens, tried_ids) -> list[Candidate]` |
 | `subtitle_file.py` | Decode (charset detection), convert to UTF-8 SRT, SDH ratio (R7) | `load_as_srt(raw) -> SrtDocument`, `hearing_impaired_ratio(doc) -> float` |
-| `sync_worker.py` | Child process: `ffsubsync.run()`, prints one JSON line (ADR 0002) | `python -m fetch_subs.sync_worker <video> <srt_in> <srt_out>` |
+| `sync_worker.py` | Child process: `ffsubsync.run()` (auditok retry on low quality), prints one JSON line (ADR 0002) | `python -m fetch_subs.sync_worker <video> <srt_in> <srt_out>` |
 | `sync.py` | Steps (a)/(b)/(c) of R11, 300 s per call, verdict (R11-R13) | `SyncEngine.check(video, srt) -> SyncVerdict` |
 | `mux.py` | Disk check, ffmpeg mux to `*.fetch-subs.tmp.<ext>`, ffprobe verify, `os.replace` (R16-R18) | `Muxer.embed(video, srt) -> MuxOutcome` |
 | `state.py` | `state.json` (attempts, pre-mux hash/size), downloads, originals; atomic writes, never overwrite (R9, R14, R19, R19b) | `StateStore` |
