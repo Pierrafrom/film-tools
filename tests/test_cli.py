@@ -390,3 +390,52 @@ def test_doctor_exits_zero_when_everything_is_fine(
 
     assert code == 0
     assert "All checks passed." in console.getvalue()
+
+
+def test_folder_option_targets_the_film_of_a_film_folder(
+    tmp_path: Path, library: Path
+) -> None:
+    film = library / "Heat (1995)"
+    film.mkdir()
+    (film / "Heat (1995).mkv").write_bytes(b"video")
+    session = FakeSession(_plan(tmp_path))
+    libraries: list[Path] = []
+    console = io.StringIO()
+
+    @contextmanager
+    def factory(settings: Settings, root: Path, out: TextIO) -> Iterator[FakeSession]:
+        libraries.append(root)
+        yield session
+
+    main(
+        ["--folder", str(film), "--dry-run"],
+        load_settings=lambda: _settings(tmp_path),
+        session_factory=factory,
+        console=console,
+    )
+
+    assert libraries == [library]
+    assert session.planned == [("Heat (1995)", None)]
+
+
+@pytest.mark.parametrize("extra", [["--film", "Heat (1995)"], ["SOMEWHERE"]])
+def test_folder_option_excludes_library_and_film(
+    tmp_path: Path, library: Path, extra: list[str]
+) -> None:
+    with pytest.raises(SystemExit) as raised:
+        main(
+            ["--folder", str(library), *extra],
+            load_settings=lambda: _settings(tmp_path),
+        )
+
+    assert raised.value.code == 2
+
+
+def test_folder_option_rejects_a_missing_folder(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit) as raised:
+        main(
+            ["--folder", str(tmp_path / "gone")],
+            load_settings=lambda: _settings(tmp_path),
+        )
+
+    assert raised.value.code == 2

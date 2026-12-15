@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from conftest import BuildLibrary
-from fetch_subs.library import FilmFolder, scan_library
+from fetch_subs.library import FilmFolder, resolve_folder, scan_library
 from fetch_subs.plan import Reason
 
 
@@ -123,3 +123,35 @@ def test_quality_tokens_come_from_the_video_name(tmp_path: Path) -> None:
     )
 
     assert folder.quality == "1080p BluRay x265"
+
+
+def test_film_folder_resolves_to_its_library_and_name(
+    build_library: BuildLibrary,
+) -> None:
+    root = build_library(["Heat (1995)/Heat (1995).mkv"])
+
+    assert resolve_folder(root / "Heat (1995)") == (root, "Heat (1995)")
+
+
+def test_film_in_a_collection_resolves_to_the_library_root(
+    build_library: BuildLibrary,
+) -> None:
+    root = build_library(["Alien (Collection)/Alien (1979)/Alien (1979).mkv"])
+
+    found = resolve_folder(root / "Alien (Collection)" / "Alien (1979)")
+
+    assert found == (root, "Alien (1979)")
+
+
+def test_subs_folder_resolves_to_its_film(build_library: BuildLibrary) -> None:
+    root = build_library(
+        ["Heat (1995)/Heat (1995).mkv", "Heat (1995)/Subs/Heat (1995).fr.srt"]
+    )
+
+    assert resolve_folder(root / "Heat (1995)" / "Subs") == (root, "Heat (1995)")
+
+
+def test_folder_without_video_is_a_whole_library(build_library: BuildLibrary) -> None:
+    root = build_library(["Heat (1995)/Heat (1995).mkv"])
+
+    assert resolve_folder(root) == (root, None)

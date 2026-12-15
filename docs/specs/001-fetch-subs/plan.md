@@ -145,6 +145,7 @@ New runtime dependencies (installed 2026-12-14): `httpx` 0.29, `ffsubsync`
 | R3 | `decision.decide` + `pipeline` fall-through of rule 4 / `test_decision.py`, `test_pipeline.py` |
 | R4 | `nfo.read_imdb_id`, `opensubtitles` features / `test_nfo.py`, `test_planner.py` |
 | R4b | `media.MediaInfo.original_language` / `test_media.py` |
+| R31 | `library.resolve_folder`, `cli --folder`, `scripts/explorer/*.ps1` / `test_library.py`, `test_cli.py` |
 | R30 | `doctor.Doctor`, `cli` `doctor` / `test_doctor.py`, `test_cli.py` |
 | R4c | `media.MediaInfo.original_audio_index` (sync reference), `state.StateStore.record_original_language`, `decision.decide(original_language=)`, `cli` `set-original` / `test_state.py`, `test_decision.py`, `test_planner.py`, `test_cli.py` |
 | R5 | `opensubtitles` filters + `ranking` pooling and post-filter / `test_opensubtitles.py`, `test_ranking.py` |

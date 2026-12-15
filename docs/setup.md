@@ -39,6 +39,20 @@ uv run pytest -m integration tests/integration --no-cov   # real ffmpeg
 uv run pytest -m live tests/live --no-cov                 # real API, no download
 ```
 
+## Explorer menu (optional)
+
+```powershell
+pwsh -File scripts\explorer\Install-ExplorerMenu.ps1              # add
+pwsh -File scripts\explorer\Install-ExplorerMenu.ps1 -Uninstall   # remove
+```
+
+Per-user registry keys only (`HKCU\Software\Classes\Directory\shell\FetchSubs`
+and `Directory\Background\shell\FetchSubs`), no administrator rights. The
+entry runs `scripts\explorer\Invoke-FetchSubs.ps1`, which reloads the
+`OPENSUBTITLES_*` user variables and calls `uv run fetch-subs --folder`; it
+needs `pwsh` and `uv` on `PATH`. Re-run the installer after moving the
+repository.
+
 ## State directory
 
 `%LOCALAPPDATA%\fetch-subs\` (`$XDG_STATE_HOME/fetch-subs` elsewhere):
