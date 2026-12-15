@@ -10,7 +10,7 @@ import re
 import sys
 from collections import Counter
 from collections.abc import Callable, Sequence
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 from typing import Protocol, TextIO
 
@@ -22,6 +22,7 @@ from fetch_subs.logging_config import configure_logging, log_path
 from fetch_subs.opensubtitles import OpenSubtitlesError
 from fetch_subs.plan import FilmStatus, RunReport
 from fetch_subs.planner import FilmPlan, Plan
+from fetch_subs.run_lock import RunLock, RunLockedError
 from fetch_subs.state import StateStore
 
 EXIT_USAGE = 2
@@ -253,15 +254,23 @@ def main(
     configure_logging(
         log_path(settings.state_dir), logging.WARNING, settings.credentials.secrets()
     )
-    if command == SET_ORIGINAL_COMMAND:
-        state = StateStore(settings.state_dir)
-        return _set_original(state, library, args.film, args.language, out)
+    writes_state = command == SET_ORIGINAL_COMMAND or (
+        command is None and not args.dry_run
+    )
+    lock = RunLock(settings.state_dir) if writes_state else nullcontext()
     try:
-        if command == UPLOAD_COMMAND:
-            with exporter_factory(settings) as exporter:
-                return _upload(exporter, library, args.film, out)
-        with session_factory(settings, library, out) as session:
-            return _run(session, args, confirm, out)
+        with lock:
+            if command == SET_ORIGINAL_COMMAND:
+                state = StateStore(settings.state_dir)
+                return _set_original(state, library, args.film, args.language, out)
+            if command == UPLOAD_COMMAND:
+                with exporter_factory(settings) as exporter:
+                    return _upload(exporter, library, args.film, out)
+            with session_factory(settings, library, out) as session:
+                return _run(session, args, confirm, out)
+    except RunLockedError as error:
+        out.write(f"fetch-subs: {error}\n")
+        return EXIT_USAGE
     except OpenSubtitlesError as error:
         out.write(f"fetch-subs: OpenSubtitles: {error}\n")
         return EXIT_USAGE

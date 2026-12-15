@@ -48,6 +48,7 @@ flowchart TD
 | `sync.py`, `sync_worker.py`  | Three-step sync check; ffsubsync runs in a child process              |
 | `mux.py`                     | ffmpeg stream copy into a temp file, ffprobe check, atomic replace    |
 | `state.py`                   | `state.json`, kept downloads, preserved originals                     |
+| `run_lock.py`                | One writing run per state directory (OS lock on `run.lock`)           |
 | `pipeline.py`                | Applies one film: sources in order, quota budget, embed, `.srt`       |
 | `report.py`                  | Console summary, `reports/<ts>.json`, `latest.json`                   |
 | `upload.py`                  | Export bundle for manual upload (REST upload unconfirmed)             |
