@@ -1,7 +1,7 @@
 # fetch-subs
 
 Fetch the best French subtitle for each film of an
-[organize-films](../organize-films) library from OpenSubtitles.com, check and
+[organize-films](https://github.com/Pierrafrom/organize-films) library from OpenSubtitles.com, check and
 fix its sync, embed it in the video, and keep the `.srt` in `Subs/`.
 
 ## Quickstart
