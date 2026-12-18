@@ -134,6 +134,8 @@ history.
 - Git: `main` plus `feat/*`, `fix/*`, `docs/*` branches merged with `--no-ff`; Conventional Commits with the tool as scope (`feat(subkit): ...`).
 - Tests never write into the real library (they copy samples to a temporary folder), and fetch-subs tests use recorded fixtures because the OpenSubtitles quota is scarce.
 
+Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
