@@ -1,4 +1,4 @@
-"""Downloaded subtitle files: decoding, SRT normalization, SDH detection (spec R7).
+"""Downloaded subtitle files: decoding, character repair, SDH detection (R7, R32, R33).
 
 Downloads are untrusted data: they are only decoded and parsed, never
 executed, and anything that does not parse into at least one cue is
@@ -6,10 +6,13 @@ rejected.
 """
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import charset_normalizer
 import pysubs2
+
+from fetch_subs.text_repair import is_corrupted, repair_text
 
 UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
 
@@ -64,13 +67,16 @@ def load_as_srt(raw: bytes) -> SrtDocument:
     Args:
         raw: File content as downloaded (SRT, ASS/SSA or MicroDVD, any encoding).
 
+    Repairable character damage (``œ`` stored as a C1 control, ``æ`` typed
+    for ``œ``) is undone before parsing.
+
     Returns:
         The SRT text and its cue texts (formatting tags removed).
 
     Raises:
         UnparsableSubtitleError: If the content has no readable cue.
     """
-    text = _decode(raw)
+    text = repair_text(_decode(raw))
     try:
         subs = pysubs2.SSAFile.from_string(text)
     except (pysubs2.exceptions.Pysubs2Error, ValueError) as error:
@@ -88,17 +94,25 @@ def load_as_srt(raw: bytes) -> SrtDocument:
     )
 
 
+def _ratio(document: SrtDocument, is_marked: Callable[[str], bool]) -> float:
+    if not document.cue_texts:
+        return 0.0
+    marked = sum(1 for text in document.cue_texts if is_marked(text))
+    return marked / len(document.cue_texts)
+
+
+def corrupted_ratio(document: SrtDocument) -> float:
+    """Return the share of cues still carrying unrepairable character damage (R33)."""
+    return _ratio(document, is_corrupted)
+
+
 def hearing_impaired_ratio(document: SrtDocument) -> float:
     """Return the share of cues carrying a hearing-impaired marker.
 
     Markers: bracketed or parenthesized sound descriptions, music notes, and
     an upper-case speaker label at the start of a line.
     """
-    if not document.cue_texts:
-        return 0.0
-    marked = sum(
-        1
-        for text in document.cue_texts
-        if any(marker.search(text) for marker in _SDH_MARKERS)
+    return _ratio(
+        document,
+        lambda text: any(marker.search(text) for marker in _SDH_MARKERS),
     )
-    return marked / len(document.cue_texts)

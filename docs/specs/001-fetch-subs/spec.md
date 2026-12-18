@@ -106,6 +106,16 @@ Sourcing
 - R7: IF more than 10 % of a downloaded subtitle's cues contain a
   hearing-impaired marker (bracketed or parenthesized sound description,
   music note, leading `NAME:` speaker label) THEN the system shall reject it.
+- R32: The system shall repair, in every subtitle it reads (local, kept or
+  downloaded), the character damage seen on OpenSubtitles files: C1 control
+  characters (U+0080-U+009F, a cp1252 file converted as Latin-1, so `œ`
+  became U+009C) are mapped to their Windows-1252 character, and `æ`/`Æ`
+  before `u` or in `æil` is replaced by `œ`/`Œ`. Spelled-out `oe` is
+  valid French and left alone.
+- R33: IF more than 1 % of a subtitle's cues still carry unrepairable
+  damage (U+FFFD, an unassigned C1 control, UTF-8 read as cp1252 such as
+  `Ã©`) THEN the system shall reject it as `bad-encoding`, which counts
+  toward R8 and, like R7, toward `no-usable-french`.
 - R8: The system shall download at most 3 candidates per film per run and
   never a candidate id already rejected for that film in a previous run.
 - R9: The system shall persist per film, in the state directory, every

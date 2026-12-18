@@ -44,7 +44,8 @@ flowchart TD
 | `opensubtitles.py`           | REST client: login, quota, features, search, download, retries        |
 | `candidate.py`, `ranking.py` | Candidate facts, exclusions, film identity, ranking key               |
 | `planner.py`                 | Read-only `Plan` (no download, no write)                              |
-| `subtitle_file.py`           | Charset detection, SRT normalization, hearing-impaired ratio          |
+| `subtitle_file.py`           | Charset detection, SRT normalization, SDH and corruption ratios       |
+| `text_repair.py`             | Repair `œ` stored as a C1 control or typed `æ`; detect lost text      |
 | `sync.py`, `sync_worker.py`  | Three-step sync check; ffsubsync runs in a child process              |
 | `mux.py`                     | ffmpeg stream copy into a temp file, ffprobe check, atomic replace    |
 | `state.py`                   | `state.json`, kept downloads, preserved originals                     |
