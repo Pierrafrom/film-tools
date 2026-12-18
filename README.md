@@ -96,6 +96,14 @@ subkit check "Mandy (2018).fr.srt"                          # lint a subtitle
 subkit repair film.srt | subkit split - -o film.fixed.srt   # fix characters, one cue per speaker
 ```
 
+`filmdash` on a made-up library (sort, filter, search, size tree, then `c` on a
+film with no French subtitle starts Claude on it):
+
+![filmdash demo](docs/assets/filmdash.gif)
+
+The GIF is generated from the real interface, not recorded by hand; see
+[docs/demo](docs/demo/README.md) to rebuild it.
+
 Every command has `--help` with examples; each tool README documents its
 options, exit codes and edge cases.
 
