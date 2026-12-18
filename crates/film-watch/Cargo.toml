@@ -1,0 +1,27 @@
+[package]
+name = "film-watch"
+version = "0.1.0"
+description = "Watch the film library and run organize-films on new downloads"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+notify = "9.0.0"
+notify-rust = "4.19.0"
+thiserror = "2.0.21"
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["json"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+assert_cmd = "2.2.2"
+predicates = "3.1.4"
+serde_json = "1.0.157"
+tempfile = "3.27.0"
