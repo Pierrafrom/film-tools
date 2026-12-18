@@ -48,3 +48,11 @@ def test_clean_french_is_not_corrupted(text: str) -> None:
 
 def test_unassigned_c1_control_is_left_for_detection() -> None:
     assert repair_text("l\x81a") == "l\x81a"
+
+
+@pytest.mark.parametrize(
+    ("broken", "fixed"),
+    [("a\r\r\nb", "a\nb"), ("a\r\nb", "a\nb"), ("a\rb", "a\nb")],
+)
+def test_carriage_returns_become_plain_line_breaks(broken: str, fixed: str) -> None:
+    assert repair_text(broken) == fixed
