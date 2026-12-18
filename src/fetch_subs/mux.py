@@ -1,9 +1,9 @@
-"""Embed a French subtitle track into a video without re-encoding (R16-R18, ADR 0003).
+"""Embed or replace a French subtitle track without re-encoding (R16-R18, R35).
 
 The new container is written to ``<stem>.fetch-subs.tmp<ext>`` next to the
 video, verified with ffprobe, then swapped in with one atomic
 ``Path.replace``: at every instant a complete copy of the film exists. This
-is the only code path that overwrites a library file.
+is the only code path that overwrites a library video (ADR 0003).
 """
 
 import logging
@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from fetch_subs.media import MediaInfo, Probe, ProbeError
+from fetch_subs.media import MediaInfo, Probe, ProbeError, is_french
 from fetch_subs.sync import ProcessRunner, run_process
 
 logger = logging.getLogger(__name__)
@@ -40,6 +40,7 @@ class MuxFailure(StrEnum):
     FFMPEG_ERROR = "ffmpeg-error"
     VERIFY_MISMATCH = "verify-mismatch"
     REPLACE_ERROR = "replace-error"
+    TRACK_NOT_FOUND = "track-not-found"
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +55,21 @@ class MuxOutcome:
 def temporary_path(video: Path) -> Path:
     """Return the temporary mux target, recognizable for crash cleanup (R20)."""
     return video.with_name(f"{video.stem}{TEMP_MARKER}{video.suffix}")
+
+
+def added_track_index(media: MediaInfo) -> int | None:
+    """Return the subtitle index of the track this tool added, if exactly one.
+
+    The track is recognized by what `Muxer` writes: French, titled
+    `TRACK_TITLE`. Zero or several such tracks give ``None``: replacing one
+    of several could drop a track the user added.
+    """
+    added = [
+        index
+        for index, track in enumerate(media.subtitle_tracks)
+        if track.title == TRACK_TITLE and is_french(track.language)
+    ]
+    return added[0] if len(added) == 1 else None
 
 
 def _free_bytes(path: Path) -> int:
@@ -86,16 +102,36 @@ class Muxer:
 
     def embed(self, video: Path, subtitle: Path) -> MuxOutcome:
         """Embed ``subtitle`` as the default French track of ``video``."""
+        return self._mux(video, subtitle, self._probe.probe(video), None)
+
+    def replace(self, video: Path, subtitle: Path) -> MuxOutcome:
+        """Replace the French track this tool added to ``video`` by ``subtitle``.
+
+        Nothing is written unless exactly one such track exists (see
+        `added_track_index`); the new track becomes the last and default one.
+        """
+        before = self._probe.probe(video)
+        dropped = added_track_index(before)
+        if dropped is None:
+            detail = f"no single {TRACK_TITLE!r} track"
+            return MuxOutcome(False, MuxFailure.TRACK_NOT_FOUND, detail)
+        return self._mux(video, subtitle, before, dropped)
+
+    def _mux(
+        self, video: Path, subtitle: Path, before: MediaInfo, dropped: int | None
+    ) -> MuxOutcome:
+        """Write ``video`` plus ``subtitle``, minus subtitle ``dropped``, in place."""
         needed = video.stat().st_size + FREE_SPACE_MARGIN
         if self._free_space(video.parent) < needed:
             return MuxOutcome(False, MuxFailure.DISK_SPACE, f"needs {needed} bytes")
-        before = self._probe.probe(video)
         target = temporary_path(video)
-        args = self._arguments(video, subtitle, target, len(before.subtitle_tracks))
+        kept = len(before.subtitle_tracks) - (dropped is not None)
+        args = self._arguments(video, subtitle, target, kept, dropped)
         completed = self._runner(args, MUX_TIMEOUT_S)
         if completed.returncode != 0:
             return self._abort(target, MuxFailure.FFMPEG_ERROR, completed.stderr[-500:])
-        mismatch = self._verify(before, target)
+        expected = before.stream_count + (dropped is None)
+        mismatch = self._verify(before, target, expected)
         if mismatch:
             return self._abort(target, MuxFailure.VERIFY_MISMATCH, mismatch)
         try:
@@ -106,7 +142,12 @@ class Muxer:
         return MuxOutcome(True)
 
     def _arguments(
-        self, video: Path, subtitle: Path, target: Path, existing_subtitles: int
+        self,
+        video: Path,
+        subtitle: Path,
+        target: Path,
+        existing_subtitles: int,
+        dropped: int | None,
     ) -> list[str]:
         new = existing_subtitles
         codec = _SUBTITLE_CODEC_BY_EXTENSION.get(
@@ -114,7 +155,10 @@ class Muxer:
         )
         args = [str(self._ffmpeg), "-nostdin", "-v", "error", "-y"]
         args += ["-i", str(video), "-sub_charenc", "UTF-8", "-i", str(subtitle)]
-        args += ["-map", "0", "-map", "1", "-c", "copy", f"-c:s:{new}", codec]
+        args += ["-map", "0"]
+        if dropped is not None:
+            args += ["-map", f"-0:s:{dropped}"]
+        args += ["-map", "1", "-c", "copy", f"-c:s:{new}", codec]
         args += [f"-metadata:s:s:{new}", f"language={LANGUAGE_TAG}"]
         args += [f"-metadata:s:s:{new}", f"title={TRACK_TITLE}"]
         for index in range(existing_subtitles):
@@ -122,14 +166,14 @@ class Muxer:
         args += [f"-disposition:s:{new}", "default", str(target)]
         return args
 
-    def _verify(self, before: MediaInfo, target: Path) -> str:
+    def _verify(self, before: MediaInfo, target: Path, expected_streams: int) -> str:
         """Return why the muxed file is wrong, or an empty string if it is fine."""
         try:
             after = self._probe.probe(target)
         except ProbeError as error:
             return f"cannot probe result: {error}"
-        if after.stream_count != before.stream_count + 1:
-            return f"{after.stream_count} streams, expected {before.stream_count + 1}"
+        if after.stream_count != expected_streams:
+            return f"{after.stream_count} streams, expected {expected_streams}"
         if abs(after.duration_s - before.duration_s) > DURATION_TOLERANCE_S:
             return f"duration {after.duration_s}s, expected {before.duration_s}s"
         if (

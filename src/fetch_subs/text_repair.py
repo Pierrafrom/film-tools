@@ -11,6 +11,8 @@ be rejected.
 import re
 
 _C1_CONTROL = re.compile(r"[\x80-\x9f]")
+# "\r\r\n" (a CRLF file saved again as CRLF) leaves "\r" inside cue lines.
+_CARRIAGE_RETURNS = re.compile(r"\r+\n?")
 # "æ" before "u" or in "æil" is never French: it stands for "œ".
 _AE_FOR_OE = re.compile(r"[æÆ](?=[uU])|\b[æÆ](?=[iI][lL])")
 _OE_FOR_AE = {"æ": "œ", "Æ": "Œ"}
@@ -36,10 +38,12 @@ def repair_text(text: str) -> str:
         text: Subtitle text, already decoded.
 
     Returns:
-        The text with C1 control characters mapped to their Windows-1252
-        meaning (the HTML5 rule, as ftfy's ``fix_c1_controls``) and ``æ``
-        standing for ``œ`` replaced.
+        The text with carriage returns turned into plain line feeds, C1
+        control characters mapped to their Windows-1252 meaning (the HTML5
+        rule, as ftfy's ``fix_c1_controls``) and ``æ`` standing for ``œ``
+        replaced.
     """
+    text = _CARRIAGE_RETURNS.sub("\n", text)
     text = _C1_CONTROL.sub(_cp1252_character, text)
     return _AE_FOR_OE.sub(lambda match: _OE_FOR_AE[match.group(0)], text)
 

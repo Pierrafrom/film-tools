@@ -23,6 +23,7 @@ fetch-subs --folder FOLDER [--dry-run] [--yes]
 fetch-subs upload [LIBRARY] [--film "Title (Year)"]
 fetch-subs doctor [LIBRARY]
 fetch-subs set-original [LIBRARY] --film "Title (Year)" --language CODE
+fetch-subs refresh [LIBRARY] [--dry-run] [--yes] [--film "Title (Year)"]
 ```
 
 - `LIBRARY` defaults to `$ORGANIZE_FILMS_LIBRARY`.
@@ -43,6 +44,9 @@ fetch-subs set-original [LIBRARY] --film "Title (Year)" --language CODE
   (players show "c ur") is restored, files with unrepairable characters are
   rejected (`bad-encoding`), and a two-speaker dialogue cue is split into
   one cue per speaker.
+- `refresh` applies that cleaning to films embedded earlier: it replaces the
+  `Français` track this tool added and rewrites `Subs/`, keeping the old
+  file in `%LOCALAPPDATA%\fetch-subs\originals\`.
 - Exit codes: 0 success or skips, 1 at least one film failed, 2 usage or
   environment error.
 - `upload` exports subtitles this tool corrected (and embedded local ones) to

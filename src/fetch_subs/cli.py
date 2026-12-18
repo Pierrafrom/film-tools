@@ -1,6 +1,6 @@
 """Command line: ``fetch-subs [LIBRARY] [options]`` and its subcommands.
 
-Subcommands: `upload`, `set-original`, `doctor`.
+Subcommands: `upload`, `set-original`, `doctor`, `refresh`.
 
 Exit codes: 0 success, cancelled or skips only; 1 at least one film
 ``failed``; 2 usage or environment error (spec "Contracts").
@@ -18,7 +18,7 @@ from typing import Protocol, TextIO
 
 from organize_films.cli_common import make_stdout_unicode_safe, resolve_library
 
-from fetch_subs.app import open_exporter, open_session
+from fetch_subs.app import build_refresher, open_exporter, open_session
 from fetch_subs.config import ConfigurationError, Settings
 from fetch_subs.doctor import Check, run_doctor
 from fetch_subs.library import resolve_folder
@@ -26,6 +26,7 @@ from fetch_subs.logging_config import configure_logging, log_path
 from fetch_subs.opensubtitles import OpenSubtitlesError
 from fetch_subs.plan import FilmStatus, RunReport
 from fetch_subs.planner import FilmPlan, Plan
+from fetch_subs.refresh import RefreshItem, RefreshResult
 from fetch_subs.run_lock import RunLock, RunLockedError
 from fetch_subs.state import StateStore
 
@@ -33,6 +34,8 @@ EXIT_USAGE = 2
 UPLOAD_COMMAND = "upload"
 SET_ORIGINAL_COMMAND = "set-original"
 DOCTOR_COMMAND = "doctor"
+REFRESH_COMMAND = "refresh"
+EXIT_FAILED = 1
 _LANGUAGE_CODE = re.compile(r"[A-Za-z]{2,3}")
 _YES = frozenset({"y", "yes", "o", "oui"})
 
@@ -61,8 +64,21 @@ class Exporter(Protocol):
         ...
 
 
+class Refresher(Protocol):
+    """What ``fetch-subs refresh`` needs (`refresh.SubtitleRefresher`)."""
+
+    def plan(self, library: Path, film: str | None = None) -> list[RefreshItem]:
+        """List the films whose subtitle would change."""
+        ...
+
+    def apply(self, item: RefreshItem) -> RefreshResult:
+        """Refresh one film."""
+        ...
+
+
 SessionFactory = Callable[[Settings, Path, TextIO], AbstractContextManager[RunSession]]
 ExporterFactory = Callable[[Settings], AbstractContextManager[Exporter]]
+RefresherFactory = Callable[[Settings], Refresher]
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -159,10 +175,32 @@ def build_doctor_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def build_refresh_parser() -> argparse.ArgumentParser:
+    """Return the argument parser of ``fetch-subs refresh`` (R35)."""
+    parser = argparse.ArgumentParser(
+        prog="fetch-subs refresh",
+        description="Re-clean the subtitles this tool already embedded "
+        "(repaired characters, one cue per speaker) and replace their track.",
+    )
+    parser.add_argument(
+        "library",
+        nargs="?",
+        type=Path,
+        help="library root (default: $ORGANIZE_FILMS_LIBRARY)",
+    )
+    parser.add_argument("--film", help='only this film folder, e.g. "Heat (1995)"')
+    parser.add_argument(
+        "--dry-run", action="store_true", help="list the changes, change nothing"
+    )
+    parser.add_argument("--yes", action="store_true", help="apply without asking")
+    return parser
+
+
 _SUBCOMMAND_PARSERS: dict[str, Callable[[], argparse.ArgumentParser]] = {
     UPLOAD_COMMAND: build_upload_parser,
     SET_ORIGINAL_COMMAND: build_set_original_parser,
     DOCTOR_COMMAND: build_doctor_parser,
+    REFRESH_COMMAND: build_refresh_parser,
 }
 
 
@@ -241,6 +279,34 @@ def _upload(exporter: Exporter, library: Path, film: str | None, out: TextIO) ->
     return 0
 
 
+def _refresh_line(item: RefreshItem) -> str:
+    repaired = ", characters repaired" if item.characters_repaired else ""
+    return f"  {item.film}: {item.cues_before} -> {item.cues_after} cues{repaired}"
+
+
+def _refresh(
+    refresher: Refresher,
+    args: argparse.Namespace,
+    library: Path,
+    confirm: Callable[[TextIO], bool],
+    out: TextIO,
+) -> int:
+    items = refresher.plan(library, args.film)
+    out.write(f"Refresh: {len(items)} film(s) to update\n")
+    out.writelines(_refresh_line(item) + "\n" for item in items)
+    if args.dry_run or not items:
+        return 0
+    if not args.yes and not confirm(out):
+        out.write("Cancelled.\n")
+        return 0
+    results = []
+    for item in items:
+        result = refresher.apply(item)
+        out.write(f"  {result.value:<16} {item.film}\n")
+        results.append(result)
+    return EXIT_FAILED if any(result.is_failure for result in results) else 0
+
+
 def _set_original(
     state: StateStore, library: Path, film: str, language: str, out: TextIO
 ) -> int:
@@ -278,6 +344,7 @@ def main(
     exporter_factory: ExporterFactory = open_exporter,
     confirm: Callable[[TextIO], bool] = _confirm,
     diagnose: Callable[[Path], Sequence[Check]] = run_doctor,
+    refresher_factory: RefresherFactory = build_refresher,
     console: TextIO | None = None,
 ) -> int:
     """Run ``fetch-subs`` or one of its subcommands; return the exit code."""
@@ -304,7 +371,7 @@ def main(
         log_path(settings.state_dir), logging.WARNING, settings.credentials.secrets()
     )
     writes_state = command == SET_ORIGINAL_COMMAND or (
-        command is None and not args.dry_run
+        command in {None, REFRESH_COMMAND} and not args.dry_run
     )
     lock = RunLock(settings.state_dir) if writes_state else nullcontext()
     try:
@@ -312,6 +379,9 @@ def main(
             if command == SET_ORIGINAL_COMMAND:
                 state = StateStore(settings.state_dir)
                 return _set_original(state, library, args.film, args.language, out)
+            if command == REFRESH_COMMAND:
+                refresher = refresher_factory(settings)
+                return _refresh(refresher, args, library, confirm, out)
             if command == UPLOAD_COMMAND:
                 with exporter_factory(settings) as exporter:
                     return _upload(exporter, library, args.film, out)

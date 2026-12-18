@@ -124,6 +124,15 @@ Sourcing
   than 600 ms per turn stays whole. The sync check (R11-R12) runs on the
   unsplit file. This departs from the French dash convention on purpose
   (user preference).
+- R35: `fetch-subs refresh [LIBRARY] [--film] [--dry-run] [--yes]` shall,
+  for every film whose embedding this tool recorded, clean its `Subs/`
+  file again (R32, R34) and, when that changes it, replace the French track
+  this tool added (French, titled `Français`; `title` tag in MKV, `name` in
+  MP4) by the cleaned file, then rewrite `Subs/` and keep the previous file
+  as `<state>/originals/<film>/pre-refresh.srt`. Nothing is written for a
+  film with zero or several such tracks (`track-not-found`) or a locked
+  video (`locked`); a failed replace leaves video and `Subs/` untouched.
+  The list is shown and confirmed first, like a run; the run lock applies.
 - R8: The system shall download at most 3 candidates per film per run and
   never a candidate id already rejected for that film in a previous run.
 - R9: The system shall persist per film, in the state directory, every
@@ -278,6 +287,7 @@ Upload (API upload gated on Q2; until then only R26 and R29 apply)
   - `fetch-subs upload [LIBRARY] [--film "Title (Year)"]`
   - `fetch-subs --folder FOLDER [--dry-run] [--yes]` (R31).
   - `fetch-subs doctor [LIBRARY]` (R30): read-only; exit 0 all checks pass, 2 otherwise.
+  - `fetch-subs refresh [LIBRARY] [--film "Title (Year)"] [--dry-run] [--yes]` (R35): no login; exit 1 if a film failed (`track-not-found`, `disk-space`, `mux-failed`).
   - `fetch-subs set-original [LIBRARY] --film "Title (Year)" --language CODE` (R4c): no login; exit 2 if the film folder does not exist or CODE is not a 2-3 letter ISO 639 code.
   - `LIBRARY` defaults to `ORGANIZE_FILMS_LIBRARY`.
   - `--candidate` forces one OpenSubtitles file id for one `--film` (used by `/subs`).

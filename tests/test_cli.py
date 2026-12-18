@@ -16,6 +16,7 @@ from fetch_subs.library import FilmFolder
 from fetch_subs.opensubtitles import AuthenticationError, Quota
 from fetch_subs.plan import FilmOutcome, Reason, RunReport
 from fetch_subs.planner import FilmPlan, Plan
+from fetch_subs.refresh import RefreshItem, RefreshResult
 from fetch_subs.run_lock import RunLock
 from fetch_subs.state import StateStore
 
@@ -439,3 +440,82 @@ def test_folder_option_rejects_a_missing_folder(tmp_path: Path) -> None:
         )
 
     assert raised.value.code == 2
+
+
+@dataclass
+class FakeRefresher:
+    items: list[RefreshItem]
+    result: RefreshResult = RefreshResult.REFRESHED
+    planned: list[str | None] = field(default_factory=list)
+    applied: list[str] = field(default_factory=list)
+
+    def plan(self, library: Path, film: str | None = None) -> list[RefreshItem]:
+        self.planned.append(film)
+        return self.items
+
+    def apply(self, item: RefreshItem) -> RefreshResult:
+        self.applied.append(item.film)
+        return self.result
+
+
+def _refresh_item(tmp_path: Path) -> RefreshItem:
+    folder = FilmFolder("Vertigo (1958)", tmp_path / "Vertigo (1958)", None)
+    return RefreshItem(folder, tmp_path / "x.srt", b"", b"", 1129, 1303, True)
+
+
+def _refresh(
+    tmp_path: Path, library: Path, refresher: FakeRefresher, *flags: str
+) -> tuple[int, str]:
+    console = io.StringIO()
+    code = main(
+        ["refresh", str(library), *flags],
+        load_settings=lambda: _settings(tmp_path),
+        refresher_factory=lambda _: refresher,
+        confirm=lambda _: True,
+        console=console,
+    )
+    return code, console.getvalue()
+
+
+def test_refresh_dry_run_lists_films_and_changes_nothing(
+    tmp_path: Path, library: Path
+) -> None:
+    refresher = FakeRefresher([_refresh_item(tmp_path)])
+
+    code, output = _refresh(tmp_path, library, refresher, "--dry-run")
+
+    assert code == 0
+    assert "Vertigo (1958): 1129 -> 1303 cues, characters repaired" in output
+    assert refresher.applied == []
+
+
+def test_refresh_applies_after_confirmation(tmp_path: Path, library: Path) -> None:
+    refresher = FakeRefresher([_refresh_item(tmp_path)])
+
+    code, output = _refresh(tmp_path, library, refresher, "--film", "Vertigo (1958)")
+
+    assert code == 0
+    assert refresher.planned == ["Vertigo (1958)"]
+    assert refresher.applied == ["Vertigo (1958)"]
+    assert "refreshed" in output
+
+
+def test_refresh_failure_exits_1(tmp_path: Path, library: Path) -> None:
+    refresher = FakeRefresher([_refresh_item(tmp_path)], RefreshResult.MUX_FAILED)
+
+    code, output = _refresh(tmp_path, library, refresher, "--yes")
+
+    assert code == 1
+    assert "mux-failed" in output
+
+
+def test_refresh_is_refused_while_a_run_holds_the_lock(
+    tmp_path: Path, library: Path
+) -> None:
+    refresher = FakeRefresher([_refresh_item(tmp_path)])
+
+    with RunLock(tmp_path / "state"):
+        code, _ = _refresh(tmp_path, library, refresher, "--yes")
+
+    assert code == EXIT_USAGE
+    assert refresher.applied == []

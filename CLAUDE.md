@@ -3,7 +3,7 @@
 French subtitles for an organize-films library: OpenSubtitles REST search,
 sync check (ffsubsync + alass), ffmpeg embed. Start with
 [README](README.md), then [architecture](docs/architecture.md) and the
-[spec](docs/specs/001-fetch-subs/spec.md) (requirement ids `R1`…`R34`).
+[spec](docs/specs/001-fetch-subs/spec.md) (requirement ids `R1`…`R35`).
 
 ## Rules specific to this project
 
@@ -17,8 +17,8 @@ sync check (ffsubsync + alass), ffmpeg embed. Start with
   (`tests/fixtures/opensubtitles/`); `-m live` tests never download.
 - The User-Agent must not contain "fetch" (gateway block): product name is
   `FilmSubs`. Query params are sent sorted, without default values.
-- Only `FilmPipeline` and `Muxer` write in the library; the planner is
-  read-only (tested).
+- Only `FilmPipeline`, `SubtitleRefresher` and `Muxer` write in the
+  library; the planners are read-only (tested).
 - Debugging: `%LOCALAPPDATA%\fetch-subs\logs\fetch-subs.jsonl`, filter
   `"level":"ERROR"` and `sync measurement` lines first.
 - Reuse organize-films (`naming`, `locks`, `constants`, `cli_common`,

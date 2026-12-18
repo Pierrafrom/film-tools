@@ -55,6 +55,7 @@ flowchart TD
 | `pipeline.py`                | Applies one film: sources in order, quota budget, embed, `.srt`       |
 | `report.py`                  | Console summary, `reports/<ts>.json`, `latest.json`                   |
 | `upload.py`                  | Export bundle for manual upload (REST upload unconfirmed)             |
+| `refresh.py`                 | `fetch-subs refresh`: re-clean embedded subtitles, replace the track  |
 
 `scripts/explorer/`: `Install-ExplorerMenu.ps1` (HKCU folder-menu entry)
 and `Invoke-FetchSubs.ps1` (the entry's launcher, `fetch-subs --folder`).
@@ -68,6 +69,8 @@ and `Invoke-FetchSubs.ps1` (the entry's launcher, `fetch-subs --folder`).
 - Nothing is embedded unless a sync measurement passed (|offset| ≤ 150 ms,
   no framerate scaling); a failure leaves the film untouched.
 - Downloads are kept in the state directory and never fetched twice.
+- `refresh` only replaces the single track this tool added (French,
+  `Français`) and keeps the previous `Subs/` file in `originals/`.
 
 ## Known limit
 

@@ -16,6 +16,7 @@ from fetch_subs.opensubtitles import OpenSubtitlesClient
 from fetch_subs.pipeline import FilmPipeline, QuotaBudget
 from fetch_subs.plan import RunReport
 from fetch_subs.planner import Plan, Planner
+from fetch_subs.refresh import SubtitleRefresher
 from fetch_subs.report import ReportWriter
 from fetch_subs.state import StateStore
 from fetch_subs.sync import SyncEngine
@@ -55,6 +56,15 @@ class Session:
         return self.reports.write(
             report, library=self.library, quota_remaining=quota_remaining
         )
+
+
+def build_refresher(settings: Settings) -> SubtitleRefresher:
+    """Return a `SubtitleRefresher` wired to ffmpeg; no login is needed."""
+    state_dir = settings.state_dir
+    muxer = Muxer(settings.binaries.ffmpeg, MediaProbe(settings.binaries.ffprobe))
+    return SubtitleRefresher(
+        StateStore(state_dir), muxer, state_dir / "work" / "refresh"
+    )
 
 
 @contextmanager
