@@ -23,6 +23,8 @@ const FETCH_SUBS_ENV_VAR: &str = "FILMDASH_FETCH_SUBS";
 const DEFAULT_FETCH_SUBS: &str = "fetch-subs";
 const ORGANIZE_ENV_VAR: &str = "FILMDASH_ORGANIZE";
 const DEFAULT_ORGANIZE: &str = "organize-films";
+const NFO_ENV_VAR: &str = "FILMDASH_NFO";
+const DEFAULT_NFO: &str = "filmnfo";
 const CLAUDE_ENV_VAR: &str = "FILMDASH_CLAUDE";
 const DEFAULT_CLAUDE: &str = "claude";
 const CLAUDE_DIR_ENV_VAR: &str = "FILMDASH_CLAUDE_DIR";
@@ -283,6 +285,28 @@ fn organize(terminal: &mut DefaultTerminal, root: &Path) -> Result<String> {
     )
 }
 
+/// Run filmnfo for `film`: it previews the file and asks before writing
+/// (spec R15).
+fn make_nfo(terminal: &mut DefaultTerminal, root: &Path, film: &str) -> Result<String> {
+    let command = CommandSpec::from_env(NFO_ENV_VAR, DEFAULT_NFO).with([
+        root.display().to_string(),
+        "--film".to_owned(),
+        film.to_owned(),
+    ]);
+    in_console(
+        terminal,
+        || run_and_pause(&command, None),
+        |status| {
+            outcome(
+                &format!("filmnfo for {film}"),
+                NFO_ENV_VAR,
+                &command,
+                status,
+            )
+        },
+    )
+}
+
 /// Start Claude on the `/subs` skill for `film`; it takes over the console
 /// until the user leaves it (spec R14).
 fn ask_claude(terminal: &mut DefaultTerminal, film: &str) -> Result<String> {
@@ -327,6 +351,10 @@ fn event_loop(
             }
             Action::Organize => {
                 let result = organize(terminal, root)?;
+                format!("{result} · {}", rescan(app, root, should_probe))
+            }
+            Action::MakeNfo(film) => {
+                let result = make_nfo(terminal, root, &film)?;
                 format!("{result} · {}", rescan(app, root, should_probe))
             }
             Action::AskClaude(film) => {
