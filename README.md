@@ -34,7 +34,7 @@ and for the Rust tools [rustup](https://rustup.rs/) (MSVC host).
 ```powershell
 git clone https://github.com/Pierrafrom/film-tools.git
 cd film-tools
-uv tool install --editable python/organize-films   # organize-films, show-films
+uv tool install --editable python/organize-films   # organize-films
 cd python/fetch-subs; uv sync; uv run fetch-subs --help
 ```
 

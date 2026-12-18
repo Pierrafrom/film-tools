@@ -1,8 +1,8 @@
 # organize-films — project context
 
 Stdlib-only Python CLI that renames a film library into a strict layout
-(`organize-films`), plus a read-only size lister for the same library
-(`show-films`).
+(`organize-films`). The read-only size listing that used to live here as
+`show-films` is now `filmdash tree` (Rust, `crates/filmdash`).
 Start with [README.md](README.md); the two docs it links are the source
 of truth for behavior ([docs/naming-convention.md](docs/naming-convention.md))
 and design ([docs/architecture.md](docs/architecture.md)).
@@ -21,9 +21,6 @@ and design ([docs/architecture.md](docs/architecture.md)).
   explicit, previewed exception, not a general capability. Any new
   feature that needs to remove a file must go through this same path with
   its own `DeletionReason`; there is no bare `unlink`/`rmtree` anywhere else.
-- **`show-films` never writes**, and never follows symlinks/junctions
-  (`filetree.scan()`); keep it that way — it must stay safe to run on a
-  library that is being downloaded into or reorganized.
 - **Plan first.** New behavior is a decision recorded in `Plan` by
   `LibraryPlanner`, then applied by `PlanExecutor`; the planner may only
   *read* the filesystem to decide (existence checks, `locks.py`'s
