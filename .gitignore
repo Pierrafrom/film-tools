@@ -1,0 +1,14 @@
+# Rust
+target/
+*.profraw
+lcov.info
+
+# Python (each package also has its own .gitignore)
+__pycache__/
+.venv/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

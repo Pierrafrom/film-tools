@@ -1,0 +1,47 @@
+# One hook config for the whole monorepo (pre-commit only reads the root one).
+# Hook revisions pinned by `uvx pre-commit autoupdate` — rerun it to bump.
+# Ruff finds each package's own pyproject.toml, so per-package rules apply.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.7
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: https://github.com/executablebooks/mdformat
+    rev: 1.0.0
+    hooks:
+      - id: mdformat
+        additional_dependencies: [mdformat-gfm]
+        # Specs use one-line-per-requirement lists that mdformat would reflow;
+        # skills start with YAML frontmatter that mdformat-gfm rewrites.
+        exclude: (^|/)(docs/specs/|skills/)
+
+  # Local hooks: mypy and cargo must see each project's real environment.
+  - repo: local
+    hooks:
+      - id: mypy-organize-films
+        name: mypy (organize-films)
+        entry: bash -c 'cd python/organize-films && uv run mypy'
+        language: system
+        pass_filenames: false
+        files: ^python/organize-films/.*\.py$
+      - id: mypy-fetch-subs
+        name: mypy (fetch-subs)
+        entry: bash -c 'cd python/fetch-subs && uv run mypy'
+        language: system
+        pass_filenames: false
+        files: ^python/fetch-subs/.*\.py$
+      - id: cargo-fmt
+        name: cargo fmt
+        entry: cargo fmt --all --check
+        language: system
+        types: [rust]
+        pass_filenames: false
+      - id: cargo-clippy
+        name: cargo clippy
+        entry: cargo clippy --workspace --all-targets --all-features -- -D warnings
+        language: system
+        types: [rust]
+        pass_filenames: false
