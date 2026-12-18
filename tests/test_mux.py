@@ -22,12 +22,24 @@ AFTER = MediaInfo(
 )
 
 
+ADDED = SubtitleTrack(
+    language="fre", forced=False, hearing_impaired=False, title="Français"
+)
+WITH_ADDED = MediaInfo(
+    duration_s=100.0,
+    audio_languages=("eng",),
+    subtitle_tracks=(ENGLISH, ADDED),
+    stream_count=4,
+)
+
+
 class FakeProbe:
-    def __init__(self, after: MediaInfo = AFTER) -> None:
+    def __init__(self, after: MediaInfo = AFTER, before: MediaInfo = BEFORE) -> None:
         self._after = after
+        self._before = before
 
     def probe(self, video: Path) -> MediaInfo:
-        return self._after if ".fetch-subs.tmp" in video.name else BEFORE
+        return self._after if ".fetch-subs.tmp" in video.name else self._before
 
 
 class FakeFfmpeg:
@@ -156,3 +168,49 @@ def test_replace_error_is_reported(
 
 def test_temporary_path_keeps_extension(video: Path) -> None:
     assert temporary_path(video).name == "Film (2000) [1080p].fetch-subs.tmp.mkv"
+
+
+def test_replace_drops_the_added_track_and_adds_the_new_one(
+    video: Path, srt: Path
+) -> None:
+    ffmpeg = FakeFfmpeg()
+    probe = FakeProbe(after=WITH_ADDED, before=WITH_ADDED)
+
+    outcome = _muxer(ffmpeg, probe).replace(video, srt)
+
+    assert outcome.ok is True
+    args = ffmpeg.args
+    assert _value_after(args, "-map") == ["0", "-0:s:1", "1"]
+    assert args[args.index("-c:s:1") + 1] == "srt"
+    assert "title=Français" in _value_after(args, "-metadata:s:s:1")
+    assert args[args.index("-disposition:s:1") + 1] == "default"
+    assert video.read_bytes() == b"muxed"
+
+
+@pytest.mark.parametrize(
+    "tracks",
+    [(ENGLISH, FRENCH), (ENGLISH, ADDED, ADDED)],
+    ids=["no-added-track", "two-added-tracks"],
+)
+def test_replace_without_one_added_track_changes_nothing(
+    video: Path, srt: Path, tracks: tuple[SubtitleTrack, ...]
+) -> None:
+    ffmpeg = FakeFfmpeg()
+    before = MediaInfo(100.0, ("eng",), tracks, stream_count=2 + len(tracks))
+
+    outcome = _muxer(ffmpeg, FakeProbe(before=before)).replace(video, srt)
+
+    assert outcome.failure is MuxFailure.TRACK_NOT_FOUND
+    assert ffmpeg.args == []
+    assert video.read_bytes() == b"original"
+
+
+def test_replace_verifies_the_stream_count_is_unchanged(video: Path, srt: Path) -> None:
+    probe = FakeProbe(
+        after=MediaInfo(100.0, ("eng",), (ENGLISH, ADDED), stream_count=5),
+        before=WITH_ADDED,
+    )
+
+    outcome = _muxer(FakeFfmpeg(), probe).replace(video, srt)
+
+    assert outcome.failure is MuxFailure.VERIFY_MISMATCH

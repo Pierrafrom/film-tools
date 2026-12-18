@@ -48,3 +48,36 @@ def test_embed_adds_a_default_french_track(tmp_path: Path, extension: str) -> No
     assert info.has_complete_french_subtitle
     assert info.stream_count == 3
     assert {p.name for p in tmp_path.iterdir()} == {"fr.srt", video.name}
+
+
+@pytest.mark.skipif(FFMPEG is None or FFPROBE is None, reason="ffmpeg not on PATH")
+@pytest.mark.parametrize("extension", [".mkv", ".mp4"])
+def test_replace_swaps_the_added_track_for_the_new_one(
+    tmp_path: Path, extension: str
+) -> None:
+    assert FFMPEG is not None
+    assert FFPROBE is not None
+    video = tmp_path / f"Clip (2000){extension}"
+    _clip(video)
+    first = tmp_path / "first.srt"
+    first.write_text(SRT, encoding="utf-8")
+    second = tmp_path / "second.srt"
+    second.write_text(SRT.replace("Bonjour", "Salut"), encoding="utf-8")
+    probe = MediaProbe(Path(FFPROBE))
+    muxer = Muxer(Path(FFMPEG), probe)
+    assert muxer.embed(video, first).ok
+
+    outcome = muxer.replace(video, second)
+
+    assert outcome.ok, outcome.detail
+    info = probe.probe(video)
+    assert info.stream_count == 3
+    assert [track.title for track in info.subtitle_tracks] == ["Français"]
+    extracted = subprocess.run(
+        [FFMPEG, "-v", "error", "-i", str(video), "-map", "0:s:0", "-f", "srt", "-"],
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    ).stdout
+    assert "Salut à tous" in extracted

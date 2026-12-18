@@ -70,6 +70,14 @@ def test_disposition_flags_are_read() -> None:
     assert info.subtitle_tracks[0].forced is True
 
 
+@pytest.mark.parametrize("key", ["title", "name"])
+def test_track_title_is_kept_from_mkv_or_mp4_tag(key: str) -> None:
+    tags = {"language": "fre", key: "Français"}
+    info = parse_ffprobe(_doc(_stream(0, "subtitle", tags)))
+
+    assert info.subtitle_tracks[0].title == "Français"
+
+
 def test_invalid_output_raises_probe_error() -> None:
     with pytest.raises(ProbeError):
         parse_ffprobe("not json")

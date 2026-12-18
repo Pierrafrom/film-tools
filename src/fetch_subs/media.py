@@ -17,7 +17,7 @@ UNDETERMINED_CODE = "und"
 PROBE_TIMEOUT_S = 60
 _SHOW_ENTRIES = (
     "stream=index,codec_type,codec_name"
-    ":stream_tags=language,title"
+    ":stream_tags=language,title,name"
     ":stream_disposition=default,forced,hearing_impaired"
     ":format=duration"
 )
@@ -61,6 +61,7 @@ class SubtitleTrack:
     language: str | None
     forced: bool
     hearing_impaired: bool
+    title: str = ""
 
     @property
     def is_complete_french(self) -> bool:
@@ -114,12 +115,14 @@ class MediaInfo:
 def _track(stream: dict[str, Any]) -> SubtitleTrack:
     tags: dict[str, str] = stream.get("tags") or {}
     disposition: dict[str, int] = stream.get("disposition") or {}
-    title = tags.get("title", "")
+    # MP4 gives the track title back as "name".
+    title = tags.get("title") or tags.get("name", "")
     return SubtitleTrack(
         language=normalize_language(tags.get("language")),
         forced=bool(disposition.get("forced")) or bool(_FORCED_TITLE.search(title)),
         hearing_impaired=bool(disposition.get("hearing_impaired"))
         or bool(_SDH_TITLE.search(title)),
+        title=title,
     )
 
 
