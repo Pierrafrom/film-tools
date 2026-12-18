@@ -78,7 +78,7 @@ class MediaInfo:
     duration_s: float
     audio_languages: tuple[str | None, ...]
     subtitle_tracks: tuple[SubtitleTrack, ...]
-    stream_count: int
+    stream_count: int  # data streams excluded: the mov muxer adds one for chapters
 
     @property
     def original_language(self) -> str | None:
@@ -153,7 +153,7 @@ def parse_ffprobe(output: str) -> MediaInfo:
         duration_s=duration,
         audio_languages=audio,
         subtitle_tracks=subtitles,
-        stream_count=len(streams),
+        stream_count=sum(1 for stream in streams if stream.get("codec_type") != "data"),
     )
 
 

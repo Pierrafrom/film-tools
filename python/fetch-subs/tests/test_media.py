@@ -123,3 +123,15 @@ def test_original_audio_index_follows_the_original_language(
     media = MediaInfo(60.0, audio, (), stream_count=len(audio))
 
     assert media.original_audio_index(language) == expected
+
+
+def test_stream_count_ignores_data_streams() -> None:
+    # ffmpeg's mov muxer rewrites chapters as a data track (seen on
+    # "Marquis (1989)"); it must not count as a stream added by the muxing.
+    document = _doc(
+        _stream(0, "video", {}),
+        _stream(1, "audio", {"language": "fre"}),
+        _stream(2, "data", {"language": "eng"}),
+    )
+
+    assert parse_ffprobe(document).stream_count == 2
