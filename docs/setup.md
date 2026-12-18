@@ -11,6 +11,17 @@ Windows first (the library lives on Windows); also runs on Linux.
 | alass            | 2.0.0 (GPL, external executable) | `alass-windows64.zip` from github.com/kaegi/alass releases, put `alass.exe` on `PATH` |
 | organize-films   | sibling checkout                 | `../organize-films` (path dependency in `pyproject.toml`)                             |
 
+## Get the code
+
+organize-films is a path dependency: clone both repositories side by side.
+
+```powershell
+git clone https://github.com/Pierrafrom/organize-films.git
+git clone https://github.com/Pierrafrom/fetch-subs.git
+cd fetch-subs
+uv sync
+```
+
 ## OpenSubtitles account
 
 1. Create a free account on opensubtitles.com.
