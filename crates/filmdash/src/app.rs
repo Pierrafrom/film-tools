@@ -125,6 +125,8 @@ pub enum Action {
     Rescan,
     /// Run organize-films on the library (rename what just arrived).
     Organize,
+    /// Run filmnfo for this `Title (Year)`, which has no `.nfo`.
+    MakeNfo(String),
     /// Start Claude on the `/subs` skill for this `Title (Year)`, whose
     /// French subtitle search failed.
     AskClaude(String),
@@ -438,6 +440,22 @@ impl App {
                     None => Action::None,
                 };
             }
+            KeyCode::Char('n') => {
+                return match self.selected_row() {
+                    Some(RowRef::Film(index)) if !self.library.films[index].has_nfo => {
+                        Action::MakeNfo(self.library.films[index].key())
+                    }
+                    Some(RowRef::Film(_)) => {
+                        self.message = Some("this film already has an .nfo".to_owned());
+                        Action::None
+                    }
+                    Some(RowRef::Unorganized(_)) => {
+                        self.message = Some("filmnfo needs an organized film".to_owned());
+                        Action::None
+                    }
+                    None => Action::None,
+                };
+            }
             KeyCode::Char('c') => {
                 return match self.selected_row() {
                     Some(RowRef::Film(index)) if self.subtitle(index).is_missing() => {
@@ -709,6 +727,48 @@ pub(crate) mod tests {
         assert_eq!(press(&mut app, KeyCode::Char('O')), Action::Organize);
         press(&mut app, KeyCode::Char('t'));
         assert_eq!(press(&mut app, KeyCode::Char('O')), Action::Organize);
+    }
+
+    #[test]
+    fn nfo_is_offered_only_for_a_film_without_one() {
+        let mut app = sample_app();
+        let film = |app: &App, title: &str| {
+            app.library
+                .films
+                .iter()
+                .find(|film| film.title == title)
+                .unwrap()
+                .clone()
+        };
+        let (with, without) = (film(&app, "Le Doulos"), film(&app, "The Raid"));
+        assert!(
+            with.has_nfo && !without.has_nfo,
+            "the sample has one of each"
+        );
+        let action = |app: &mut App, title: &str| {
+            let position = app
+                .rows()
+                .iter()
+                .position(|row| matches!(row, RowRef::Film(index) if app.library.films[*index].title == title))
+                .unwrap();
+            app.selected = position;
+            press(app, KeyCode::Char('n'))
+        };
+        assert_eq!(
+            action(&mut app, "The Raid"),
+            Action::MakeNfo("The Raid (2011)".to_owned())
+        );
+        assert_eq!(action(&mut app, "Le Doulos"), Action::None);
+        assert_eq!(
+            app.message.as_deref(),
+            Some("this film already has an .nfo")
+        );
+        app.selected = app.rows().len() - 1;
+        assert_eq!(press(&mut app, KeyCode::Char('n')), Action::None);
+        assert_eq!(
+            app.message.as_deref(),
+            Some("filmnfo needs an organized film")
+        );
     }
 
     #[test]

@@ -44,6 +44,7 @@ there is one, else from audio track 1. `?` means not probed.
 | `t`             | Tree view                                                  | Back to the table             |
 | `o`             | Open the folder in Explorer                                |                               |
 | `g`             | Run fetch-subs for the film, then rescan                   |                               |
+| `n`             | Write the film's `.nfo` with filmnfo (only if it has none) |                               |
 | `c`             | Ask Claude about a film with no French subtitles (`/subs`) |                               |
 | `O`             | Organize the library (organize-films), then rescan         | Same                          |
 | `R` / `q`       | Rescan / quit                                              | Rescan / quit                 |
@@ -55,6 +56,7 @@ anything, then filmdash comes back and rescans:
 | --- | ---------------------------------------------------------- | ---------------------------------------- |
 | `g` | `fetch-subs --film "Title (Year)"`                         | `FILMDASH_FETCH_SUBS`                    |
 | `O` | `organize-films <library>` (previews the renames, asks)    | `FILMDASH_ORGANIZE`                      |
+| `n` | `filmnfo --film "Title (Year)"` (previews, asks)           | `FILMDASH_NFO`                           |
 | `c` | `claude "/subs …"` for a film whose subtitle search failed | `FILMDASH_CLAUDE`, `FILMDASH_CLAUDE_DIR` |
 
 Each override is a command line, split on spaces (a program on `PATH` plus

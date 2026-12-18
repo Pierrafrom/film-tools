@@ -20,7 +20,7 @@ const HEADER: [&str; 9] = [
 /// Columns kept when the terminal is narrow, by index into [`HEADER`].
 const NARROW_COLUMNS: [usize; 5] = [0, 1, 2, 6, 8];
 const NARROW_WIDTH: u16 = 110;
-const TABLE_KEYS: &str = "s sort  r reverse  f filter  / search  t tree  o open  g fetch-subs  c ask Claude  O organize  R rescan  q quit";
+const TABLE_KEYS: &str = "s sort  r reverse  f filter  / search  t tree  o open  g fetch-subs  n nfo  c ask Claude  O organize  R rescan  q quit";
 const TREE_KEYS: &str =
     "s sort  +/- depth  * all  d folders  t table  O organize  R rescan  q quit";
 const MISSING: &str = "-";
