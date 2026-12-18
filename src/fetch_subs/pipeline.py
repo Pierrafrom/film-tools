@@ -24,6 +24,7 @@ from fetch_subs.state import Attempt, AttemptOutcome, StateStore
 from fetch_subs.subtitle_file import (
     SrtDocument,
     UnparsableSubtitleError,
+    corrupted_ratio,
     hearing_impaired_ratio,
     load_as_srt,
 )
@@ -33,9 +34,10 @@ logger = logging.getLogger(__name__)
 
 MAX_DOWNLOADS_PER_FILM = 3
 MAX_HEARING_IMPAIRED_RATIO = 0.10
+MAX_CORRUPTED_RATIO = 0.01
 LOCAL_LABEL = "local"
 SYNC_FAILED = "sync-failed"
-_UNUSABLE = frozenset({"unparsable", "hearing-impaired"})
+_UNUSABLE = frozenset({"unparsable", "hearing-impaired", "bad-encoding"})
 
 
 class Downloader(Protocol):
@@ -263,7 +265,7 @@ class FilmPipeline:
 
 
 def _usable(content: bytes) -> tuple[SrtDocument | None, str]:
-    """Parse a subtitle; return it, or None and why it is unusable (R7)."""
+    """Parse a subtitle; return it, or None and why it is unusable (R7, R33)."""
     try:
         document = load_as_srt(content)
     except UnparsableSubtitleError:
@@ -272,6 +274,8 @@ def _usable(content: bytes) -> tuple[SrtDocument | None, str]:
         return None, "unparsable"
     if hearing_impaired_ratio(document) > MAX_HEARING_IMPAIRED_RATIO:
         return None, "hearing-impaired"
+    if corrupted_ratio(document) > MAX_CORRUPTED_RATIO:
+        return None, "bad-encoding"
     return document, ""
 
 

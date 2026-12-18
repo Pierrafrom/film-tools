@@ -20,6 +20,7 @@ HASH = MovieHash("0123456789abcdef", 1000)
 CLEAN = "1\n00:00:01,000 --> 00:00:02,000\nBonjour\n\n2\n00:00:03,000 --> 00:00:04,000\nSalut\n"
 SDH = "1\n00:00:01,000 --> 00:00:02,000\n[Musique]\n\n2\n00:00:03,000 --> 00:00:04,000\n(Rires)\n"
 BAD = CLEAN.replace("Bonjour", "Ailleurs")
+LOST = CLEAN.replace("Bonjour", "Bonjo\ufffdr")
 NORMALIZED = (CLEAN + "\n").encode()
 CORRECTED = b"1\n00:00:01,500 --> 00:00:02,500\nBonjour\n"
 
@@ -190,6 +191,22 @@ def test_rejected_candidates_then_next_one(
     assert rig.downloader.calls == [1, 2, 3]
     reasons = [a.reason for a in state.film(folder.name).attempts]
     assert reasons == ["hearing-impaired", "unparsable", "sync-failed"]
+    assert [t.result for t in outcome.candidates] == reasons
+    assert not _srt(folder).exists()
+
+
+def test_corrupted_characters_reject_the_candidate(
+    folder: FilmFolder, state: StateStore, tmp_path: Path
+) -> None:
+    rig = Rig(downloader=FakeDownloader({1: LOST}))
+
+    outcome = rig.pipeline(state, tmp_path / "w").apply(
+        _source_plan(folder, 1), rig.budget
+    )
+
+    assert outcome.reason is Reason.NO_USABLE_FRENCH
+    reasons = [a.reason for a in state.film(folder.name).attempts]
+    assert reasons == ["bad-encoding"]
     assert [t.result for t in outcome.candidates] == reasons
     assert not _srt(folder).exists()
 

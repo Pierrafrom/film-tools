@@ -3,6 +3,7 @@ import pytest
 from fetch_subs.subtitle_file import (
     SrtDocument,
     UnparsableSubtitleError,
+    corrupted_ratio,
     hearing_impaired_ratio,
     load_as_srt,
 )
@@ -124,3 +125,16 @@ def test_plain_dialogue_has_zero_ratio() -> None:
     doc = load_as_srt(_srt(["Il est 10:30.", "Oui, monsieur."]).encode("utf-8"))
 
     assert hearing_impaired_ratio(doc) == 0.0
+
+
+def test_oe_stored_as_c1_control_is_repaired() -> None:
+    doc = load_as_srt(_srt(["mon c\x9cur"]).encode("utf-8"))
+
+    assert doc.cue_texts == ("mon cœur",)
+    assert "cœur" in doc.to_bytes().decode("utf-8")
+
+
+def test_corrupted_ratio_counts_cues_with_lost_characters() -> None:
+    doc = load_as_srt(_srt(["c\ufffdur", "Bonjour", "Oui", "Non"]).encode("utf-8"))
+
+    assert corrupted_ratio(doc) == pytest.approx(0.25)
