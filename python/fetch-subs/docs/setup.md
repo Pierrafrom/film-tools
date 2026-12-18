@@ -9,16 +9,16 @@ Windows first (the library lives on Windows); also runs on Linux.
 | Python           | 3.11+ (managed by uv)            | `winget install astral-sh.uv`                                                         |
 | ffmpeg / ffprobe | 8.1                              | `winget install Gyan.FFmpeg`                                                          |
 | alass            | 2.0.0 (GPL, external executable) | `alass-windows64.zip` from github.com/kaegi/alass releases, put `alass.exe` on `PATH` |
-| organize-films   | sibling checkout                 | `../organize-films` (path dependency in `pyproject.toml`)                             |
+| organize-films   | same monorepo                    | `../organize-films` (path dependency in `pyproject.toml`)                             |
 
 ## Get the code
 
-organize-films is a path dependency: clone both repositories side by side.
+Both tools live in the [film-tools](https://github.com/Pierrafrom/film-tools)
+monorepo; organize-films is a path dependency (`../organize-films`).
 
 ```powershell
-git clone https://github.com/Pierrafrom/organize-films.git
-git clone https://github.com/Pierrafrom/fetch-subs.git
-cd fetch-subs
+git clone https://github.com/Pierrafrom/film-tools.git
+cd film-tools\python\fetch-subs
 uv sync
 ```
 

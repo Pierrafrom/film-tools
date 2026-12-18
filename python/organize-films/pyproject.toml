@@ -17,7 +17,7 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/Pierrafrom/organize-films"
+Repository = "https://github.com/Pierrafrom/film-tools"
 
 [project.scripts]
 organize-films = "organize_films.cli:main"

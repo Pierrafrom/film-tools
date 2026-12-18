@@ -5,7 +5,7 @@ description: Follow up on the last fetch-subs run — reads %LOCALAPPDATA%\fetch
 
 # /subs — follow-up of a fetch-subs run
 
-Project: `C:\Users\pierr\Code\Scripts\Powershell\fetch-subs` (spec R25, see
+Project: `C:\Users\pierr\Code\film-tools\python\fetch-subs` (spec R25, see
 `docs/specs/001-fetch-subs/spec.md`). Talk to the user in their language;
 commands and file contents stay as they are.
 
@@ -58,7 +58,7 @@ the OpenSubtitles variables are in the process (they live at Windows User
 scope):
 
 ```powershell
-Set-Location C:\Users\pierr\Code\Scripts\Powershell\fetch-subs
+Set-Location C:\Users\pierr\Code\film-tools\python\fetch-subs
 foreach ($n in 'OPENSUBTITLES_API_KEY','OPENSUBTITLES_USERNAME','OPENSUBTITLES_PASSWORD') {
   Set-Item "Env:$n" ([Environment]::GetEnvironmentVariable($n, 'User')) }
 uv run fetch-subs "C:\Users\pierr\Videos\Films" --film "<film>" --yes

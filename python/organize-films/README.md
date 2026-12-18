@@ -2,7 +2,7 @@
 
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](https://github.com/Pierrafrom/organize-films)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](https://github.com/Pierrafrom/film-tools)
 [![Checks](https://img.shields.io/badge/ruff%20%7C%20mypy%20--strict%20%7C%20pytest-passing-brightgreen)](pyproject.toml)
 
 Rename and organize a film library into a strict, Kodi-friendly layout —
@@ -29,8 +29,8 @@ Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/). No runtime
 dependency: the tool is pure standard library.
 
 ```bash
-git clone https://github.com/Pierrafrom/organize-films.git
-cd organize-films
+git clone https://github.com/Pierrafrom/film-tools.git
+cd film-tools/python/organize-films
 uv tool install --editable .
 ```
 
