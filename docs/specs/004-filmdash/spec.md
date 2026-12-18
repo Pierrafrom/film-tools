@@ -91,6 +91,10 @@ Dashboard
   rescan, so a film that just arrived is renamed without leaving filmdash.
   The command is `$FILMDASH_ORGANIZE` (default `organize-films`) with the
   library path appended.
+- R15 `n` on a film whose folder has no `.nfo` shall run
+  `$FILMDASH_NFO --film "Title (Year)"` (default `filmnfo`, spec 005) in the
+  console like `g`, then rescan; on a film that has one, or on an
+  unorganized entry, it shall say why nothing happened.
 - R14 `c` on a film whose French subtitle state is `missing` or `failed`
   shall start an interactive Claude session on the `/subs` skill for that
   film (`$FILMDASH_CLAUDE`, default `claude`; working folder

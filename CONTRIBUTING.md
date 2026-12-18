@@ -20,12 +20,12 @@ from OpenSubtitles**, the daily quota is 20.
 
 ## Where things live
 
-| Path                                         | What                                         |
-| -------------------------------------------- | -------------------------------------------- |
-| `python/organize-films`, `python/fetch-subs` | uv projects, each with its own `uv.lock`     |
-| `crates/subkit`, `film-watch`, `filmdash`    | Rust crates in one Cargo workspace           |
-| `docs/specs/NNN-name/spec.md`                | Requirements (`R1`, `R2`…) of each Rust tool |
-| `docs/decisions/`                            | ADRs for hard-to-reverse choices             |
+| Path                                                 | What                                         |
+| ---------------------------------------------------- | -------------------------------------------- |
+| `python/organize-films`, `python/fetch-subs`         | uv projects, each with its own `uv.lock`     |
+| `crates/subkit`, `film-watch`, `filmdash`, `filmnfo` | Rust crates in one Cargo workspace           |
+| `docs/specs/NNN-name/spec.md`                        | Requirements (`R1`, `R2`…) of each Rust tool |
+| `docs/decisions/`                                    | ADRs for hard-to-reverse choices             |
 
 Each tool has its own `README.md` and `CLAUDE.md` with its constraints; read
 them before changing it.

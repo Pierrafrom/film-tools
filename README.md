@@ -10,7 +10,7 @@
 Personal tooling for a Kodi film library on Windows. A download lands in the
 library, gets renamed into a clean `Title (Year)/` layout, receives a French
 subtitle that is checked, synced and embedded, and you can browse the result
-in a terminal dashboard. Five small tools, one repository.
+in a terminal dashboard. Six small tools, one repository.
 
 ## How the pieces fit
 
@@ -31,6 +31,7 @@ in a terminal dashboard. Five small tools, one repository.
 | `fetch-subs`     | Python               | Finds French subtitles on OpenSubtitles, fixes their sync, embeds them in the video, keeps the `.srt`       | [README](python/fetch-subs/README.md)                                            |
 | `subkit`         | Rust                 | Checks and repairs `.srt` files: broken `œ`, two speakers in one cue, reading speed, shift, framerate drift | [README](crates/subkit/README.md), [spec](docs/specs/002-subkit/spec.md)         |
 | `film-watch`     | Rust                 | Background watcher: organizes new downloads once they are finished, then notifies you                       | [README](crates/film-watch/README.md), [spec](docs/specs/003-film-watch/spec.md) |
+| `filmnfo`        | Rust                 | Writes the missing Kodi `.nfo` files from TMDB (exact ids, no more wrong matches), after a preview          | [README](crates/filmnfo/README.md), [spec](docs/specs/005-filmnfo/spec.md)       |
 | `filmdash`       | Rust                 | Terminal dashboard of the library (size, length, codec, French subtitle state) and `tree` size listing      | [README](crates/filmdash/README.md), [spec](docs/specs/004-filmdash/spec.md)     |
 
 ## Install
@@ -44,6 +45,7 @@ Windows 11. Prerequisites:
 | [alass](https://github.com/kaegi/alass)  | fetch-subs           | `alass.exe` from the releases page, on `PATH`                                                      |
 | [rustup](https://rustup.rs/) (MSVC host) | Rust tools           | `winget install Rustlang.Rustup`                                                                   |
 | OpenSubtitles account and API key        | fetch-subs           | [setup guide](python/fetch-subs/docs/setup.md#opensubtitles-account) (free tier: 20 downloads/day) |
+| TMDB account and API key                 | filmnfo              | [filmnfo README](crates/filmnfo/README.md#one-time-setup-a-tmdb-key) (free)                        |
 
 ```powershell
 git clone https://github.com/Pierrafrom/film-tools.git
@@ -57,6 +59,7 @@ uv tool install --editable python/fetch-subs
 cargo install --path crates/subkit
 cargo install --path crates/film-watch
 cargo install --path crates/filmdash
+cargo install --path crates/filmnfo
 
 # Point everything at your library, then open a new terminal
 [Environment]::SetEnvironmentVariable("ORGANIZE_FILMS_LIBRARY", "D:\Films", "User")
@@ -90,6 +93,7 @@ organize-films --dry-run          # preview the renames, change nothing
 organize-films                    # preview, then ask before applying
 fetch-subs --dry-run              # which films would get a subtitle
 fetch-subs --film "Mandy (2018)"  # one film
+filmnfo --dry-run                 # preview the missing Kodi .nfo files (needs TMDB_API_KEY)
 filmdash                          # browse: s sort, f filter, / search, t tree, g fetch-subs, q quit
 filmdash tree --depth 1           # biggest entries, with a total (script friendly)
 subkit check "Mandy (2018).fr.srt"                          # lint a subtitle
@@ -114,7 +118,7 @@ film-tools/
 ├── python/organize-films/   # uv project, own pyproject.toml and uv.lock
 ├── python/fetch-subs/       # uv project, depends on ../organize-films
 ├── crates/                  # Rust tools, one Cargo workspace (root Cargo.toml)
-│   └── subkit/  film-watch/  filmdash/
+│   └── subkit/  film-watch/  filmdash/  filmnfo/
 ├── docs/
 │   ├── specs/               # one spec per Rust tool: requirements, decisions, verification
 │   └── decisions/           # ADRs, e.g. why a monorepo
