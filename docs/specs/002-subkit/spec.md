@@ -138,9 +138,10 @@ stdin input with `--in-place` (usage error); times above 99 hours.
 
 ## Interfaces
 
-- Crate `crates/subkit`: library (`lib.rs`: `SubtitleFile`, `Cue`,
-  `Timestamp`, `decode`, `repair`, `check`, `split`, `shift`, `stretch`)
-  and a thin binary (`main.rs`, clap derive).
+- Crate `crates/subkit`: library (public modules `timestamp`, `cue`,
+  `srt`, `decode`, `repair`, `split`, `timing` with `shift`/`stretch`,
+  `check`, `output`, plus `subkit::run` for the CLI) and a thin binary
+  (`main.rs`, clap derive).
 - Exit codes: 0 success, 1 findings (check only), 2 usage or input error.
 - JSON report fields: `file`, `encoding`, `cues`, `findings[]` with
   `rule`, `severity`, `cue`, `start`, `message`.
