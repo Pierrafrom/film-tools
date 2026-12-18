@@ -1,0 +1,10 @@
+# Normalize line endings
+* text=auto
+
+# Force LF for source and config files
+*.py text eol=lf
+*.toml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.srt text eol=lf
