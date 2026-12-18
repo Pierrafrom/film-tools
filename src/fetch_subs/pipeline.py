@@ -2,8 +2,9 @@
 
 Sources are tried in order: the local ``Subs/`` file (rule 4), a kept
 download, a forced candidate, then ranked candidates (at most 3 downloads).
-The first one that is usable and passes the sync check is embedded; the
-``.srt`` next to the video is written only after the mux succeeded.
+The first one that is usable and passes the sync check is embedded, with its
+dialogue cues split per speaker (R34); the ``.srt`` next to the video is
+written only after the mux succeeded.
 """
 
 import logging
@@ -14,6 +15,7 @@ from typing import Protocol
 
 from organize_films.locks import is_locked_for_writing
 
+from fetch_subs.cue_layout import split_dialogue_cues
 from fetch_subs.decision import Action
 from fetch_subs.moviehash import MovieHash, compute_moviehash
 from fetch_subs.mux import MuxFailure, MuxOutcome
@@ -37,6 +39,7 @@ MAX_HEARING_IMPAIRED_RATIO = 0.10
 MAX_CORRUPTED_RATIO = 0.01
 LOCAL_LABEL = "local"
 SYNC_FAILED = "sync-failed"
+FINAL_SUFFIX = ".final.srt"
 _UNUSABLE = frozenset({"unparsable", "hearing-impaired", "bad-encoding"})
 
 
@@ -230,7 +233,10 @@ class FilmPipeline:
     ) -> MuxOutcome:
         name = plan.folder.name
         corrected = verdict.output is not None
-        final = verdict.output or (self._work / f"{source.label}.srt")
+        checked = verdict.output or (self._work / f"{source.label}.srt")
+        final = self._work / f"{source.label}{FINAL_SUFFIX}"
+        laid_out = split_dialogue_cues(checked.read_bytes().decode("utf-8"))
+        final.write_bytes(laid_out.encode("utf-8"))
         if corrected:
             self._state.preserve_original(name, source.label, document.to_bytes())
         self._state.record_pre_mux(name, plan.moviehash or self._hasher(video))

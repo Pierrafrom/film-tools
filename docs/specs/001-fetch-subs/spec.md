@@ -116,6 +116,14 @@ Sourcing
   damage (U+FFFD, an unassigned C1 control, UTF-8 read as cp1252 such as
   `Ã©`) THEN the system shall reject it as `bad-encoding`, which counts
   toward R8 and, like R7, toward `no-usable-french`.
+- R34: The system shall embed (and write to `Subs/`) every multi-speaker
+  cue as one cue per speaker: a line opened by `-`, `–` or `—` starts a
+  turn, lines before the first dash form the first turn, the dash is
+  removed and italics are carried over. Each turn gets 600 ms plus a share
+  of the remaining duration proportional to its characters; a cue shorter
+  than 600 ms per turn stays whole. The sync check (R11-R12) runs on the
+  unsplit file. This departs from the French dash convention on purpose
+  (user preference).
 - R8: The system shall download at most 3 candidates per film per run and
   never a candidate id already rejected for that film in a previous run.
 - R9: The system shall persist per film, in the state directory, every

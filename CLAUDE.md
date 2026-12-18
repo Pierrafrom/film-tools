@@ -3,7 +3,7 @@
 French subtitles for an organize-films library: OpenSubtitles REST search,
 sync check (ffsubsync + alass), ffmpeg embed. Start with
 [README](README.md), then [architecture](docs/architecture.md) and the
-[spec](docs/specs/001-fetch-subs/spec.md) (requirement ids `R1`…`R33`).
+[spec](docs/specs/001-fetch-subs/spec.md) (requirement ids `R1`…`R34`).
 
 ## Rules specific to this project
 

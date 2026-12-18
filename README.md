@@ -39,6 +39,10 @@ fetch-subs set-original [LIBRARY] --film "Title (Year)" --language CODE
   reported `pending-quota` for the next day.
 - Nothing is embedded unless the sync check passes; the video is replaced
   only by a verified copy.
+- Subtitles are cleaned before use: `œ` lost by a bad charset conversion
+  (players show "c ur") is restored, files with unrepairable characters are
+  rejected (`bad-encoding`), and a two-speaker dialogue cue is split into
+  one cue per speaker.
 - Exit codes: 0 success or skips, 1 at least one film failed, 2 usage or
   environment error.
 - `upload` exports subtitles this tool corrected (and embedded local ones) to
