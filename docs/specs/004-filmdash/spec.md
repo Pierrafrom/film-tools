@@ -86,6 +86,18 @@ Dashboard
   `d` hides files) and back.
 - R10 `o` shall open the selected film's folder in Explorer; `g` shall run
   fetch-subs for it (D4); `R` shall rescan the library.
+- R13 `O` (either screen) shall run organize-films on the library outside
+  the dashboard (it previews the renames and asks before applying), then
+  rescan, so a film that just arrived is renamed without leaving filmdash.
+  The command is `$FILMDASH_ORGANIZE` (default `organize-films`) with the
+  library path appended.
+- R14 `c` on a film whose French subtitle state is `missing` or `failed`
+  shall start an interactive Claude session on the `/subs` skill for that
+  film (`$FILMDASH_CLAUDE`, default `claude`; working folder
+  `$FILMDASH_CLAUDE_DIR` if set, e.g. the fetch-subs project), so Claude
+  explains the failure and tries to fix it, asking before it changes
+  anything; the dashboard comes back and rescans when the session ends.
+  On any other line it shall say there is no failed search.
 
 Printing
 

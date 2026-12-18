@@ -21,6 +21,11 @@ use crate::ui;
 const LIBRARY_ENV_VAR: &str = "ORGANIZE_FILMS_LIBRARY";
 const FETCH_SUBS_ENV_VAR: &str = "FILMDASH_FETCH_SUBS";
 const DEFAULT_FETCH_SUBS: &str = "fetch-subs";
+const ORGANIZE_ENV_VAR: &str = "FILMDASH_ORGANIZE";
+const DEFAULT_ORGANIZE: &str = "organize-films";
+const CLAUDE_ENV_VAR: &str = "FILMDASH_CLAUDE";
+const DEFAULT_CLAUDE: &str = "claude";
+const CLAUDE_DIR_ENV_VAR: &str = "FILMDASH_CLAUDE_DIR";
 
 const EXAMPLES: &str = "Examples:
   filmdash                          open the dashboard on $ORGANIZE_FILMS_LIBRARY
@@ -143,45 +148,151 @@ fn open_folder(path: &Path) -> String {
     }
 }
 
-/// Run fetch-subs for `film` outside the alternate screen, so it can ask
-/// for confirmation, then come back (D4).
-/// Run `command_line --film <film>` in the plain console and wait for Enter.
-/// The command is split on whitespace: a program on `PATH` plus simple
-/// flags (D4).
-fn run_in_console(command_line: &str, film: &str) -> io::Result<std::process::ExitStatus> {
-    let mut parts = command_line.split_whitespace();
-    let program = parts.next().unwrap_or(DEFAULT_FETCH_SUBS);
-    writeln!(io::stdout(), "> {command_line} --film \"{film}\"\n")?;
-    let status = Process::new(program)
-        .args(parts)
-        .args(["--film", film])
-        .status();
+/// A program with its leading arguments, from an environment variable
+/// holding a command line (split on whitespace: a program on `PATH` plus
+/// simple flags, D4) or from a default.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CommandSpec {
+    program: String,
+    arguments: Vec<String>,
+}
+
+impl CommandSpec {
+    fn parse(command_line: &str, default_program: &str) -> Self {
+        let mut parts = command_line.split_whitespace().map(str::to_owned);
+        Self {
+            program: parts.next().unwrap_or_else(|| default_program.to_owned()),
+            arguments: parts.collect(),
+        }
+    }
+
+    fn from_env(variable: &str, default_program: &str) -> Self {
+        Self::parse(
+            &std::env::var(variable).unwrap_or_default(),
+            default_program,
+        )
+    }
+
+    fn with(mut self, extra: impl IntoIterator<Item = String>) -> Self {
+        self.arguments.extend(extra);
+        self
+    }
+
+    fn shown(&self) -> String {
+        std::iter::once(self.program.as_str())
+            .chain(self.arguments.iter().map(String::as_str))
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+}
+
+/// The prompt that starts Claude on the `/subs` skill for a failed search.
+fn claude_prompt(film: &str) -> String {
+    format!(
+        "/subs The French subtitle search failed for \"{film}\". Explain why, and \
+         try to fix it; ask me before running anything that changes files."
+    )
+}
+
+/// Leave the alternate screen, run `job` in the plain console, then come
+/// back whatever happened and drop keys typed meanwhile.
+fn in_console(
+    terminal: &mut DefaultTerminal,
+    job: impl FnOnce() -> io::Result<std::process::ExitStatus>,
+    describe: impl FnOnce(&io::Result<std::process::ExitStatus>) -> String,
+) -> Result<String> {
+    ratatui::restore();
+    let status = job();
+    *terminal = ratatui::try_init()?;
+    terminal.clear()?;
+    while event::poll(Duration::ZERO)? {
+        let _ = event::read()?;
+    }
+    Ok(describe(&status))
+}
+
+/// Run `command` in the console (`directory` as working folder) and wait
+/// for Enter so its output stays readable.
+fn run_and_pause(
+    command: &CommandSpec,
+    directory: Option<&Path>,
+) -> io::Result<std::process::ExitStatus> {
+    writeln!(io::stdout(), "> {}\n", command.shown())?;
+    let status = run_interactive(command, directory);
     writeln!(io::stdout(), "\nPress Enter to go back to filmdash.")?;
     io::stdin().read_line(&mut String::new())?;
     status
 }
 
-fn fetch_subs(terminal: &mut DefaultTerminal, film: &str) -> Result<String> {
-    let command_line =
-        std::env::var(FETCH_SUBS_ENV_VAR).unwrap_or_else(|_| DEFAULT_FETCH_SUBS.to_owned());
-    ratatui::restore();
-    let status = run_in_console(&command_line, film);
-    // Come back to the dashboard whatever happened in the console.
-    *terminal = ratatui::try_init()?;
-    terminal.clear()?;
-    // Keys typed while fetch-subs ran must not act on the dashboard.
-    while event::poll(Duration::ZERO)? {
-        let _ = event::read()?;
+fn run_interactive(
+    command: &CommandSpec,
+    directory: Option<&Path>,
+) -> io::Result<std::process::ExitStatus> {
+    let mut process = Process::new(&command.program);
+    process.args(&command.arguments);
+    if let Some(directory) = directory {
+        process.current_dir(directory);
     }
-    let program = command_line
-        .split_whitespace()
-        .next()
-        .unwrap_or(DEFAULT_FETCH_SUBS);
-    Ok(match status {
-        Ok(status) if status.success() => format!("fetch-subs finished for {film}"),
-        Ok(status) => format!("fetch-subs failed for {film} ({status})"),
-        Err(error) => format!("cannot start `{program}`: {error} (set ${FETCH_SUBS_ENV_VAR})"),
-    })
+    process.status()
+}
+
+fn outcome(
+    what: &str,
+    variable: &str,
+    command: &CommandSpec,
+    status: &io::Result<std::process::ExitStatus>,
+) -> String {
+    match status {
+        Ok(status) if status.success() => format!("{what} finished"),
+        Ok(status) => format!("{what} failed ({status})"),
+        Err(error) => format!(
+            "cannot start `{}`: {error} (set ${variable})",
+            command.program
+        ),
+    }
+}
+
+/// Run fetch-subs for `film` outside the alternate screen, so it can ask
+/// for confirmation, then come back (D4).
+fn fetch_subs(terminal: &mut DefaultTerminal, film: &str) -> Result<String> {
+    let command = CommandSpec::from_env(FETCH_SUBS_ENV_VAR, DEFAULT_FETCH_SUBS)
+        .with(["--film".to_owned(), film.to_owned()]);
+    in_console(
+        terminal,
+        || run_and_pause(&command, None),
+        |status| {
+            outcome(
+                &format!("fetch-subs for {film}"),
+                FETCH_SUBS_ENV_VAR,
+                &command,
+                status,
+            )
+        },
+    )
+}
+
+/// Run organize-films on the library: it previews the renames and asks
+/// before applying (spec R13).
+fn organize(terminal: &mut DefaultTerminal, root: &Path) -> Result<String> {
+    let command = CommandSpec::from_env(ORGANIZE_ENV_VAR, DEFAULT_ORGANIZE)
+        .with([root.display().to_string()]);
+    in_console(
+        terminal,
+        || run_and_pause(&command, None),
+        |status| outcome("organize-films", ORGANIZE_ENV_VAR, &command, status),
+    )
+}
+
+/// Start Claude on the `/subs` skill for `film`; it takes over the console
+/// until the user leaves it (spec R14).
+fn ask_claude(terminal: &mut DefaultTerminal, film: &str) -> Result<String> {
+    let command = CommandSpec::from_env(CLAUDE_ENV_VAR, DEFAULT_CLAUDE).with([claude_prompt(film)]);
+    let directory = std::env::var_os(CLAUDE_DIR_ENV_VAR).map(PathBuf::from);
+    in_console(
+        terminal,
+        || run_interactive(&command, directory.as_deref()),
+        |status| outcome("Claude session", CLAUDE_ENV_VAR, &command, status),
+    )
 }
 
 fn rescan(app: &mut App, root: &Path, should_probe: bool) -> String {
@@ -212,6 +323,14 @@ fn event_loop(
             Action::Rescan => rescan(app, root, should_probe),
             Action::FetchSubs(film) => {
                 let result = fetch_subs(terminal, &film)?;
+                format!("{result} · {}", rescan(app, root, should_probe))
+            }
+            Action::Organize => {
+                let result = organize(terminal, root)?;
+                format!("{result} · {}", rescan(app, root, should_probe))
+            }
+            Action::AskClaude(film) => {
+                let result = ask_claude(terminal, &film)?;
                 format!("{result} · {}", rescan(app, root, should_probe))
             }
         };
@@ -262,5 +381,57 @@ pub fn run() -> ExitCode {
             let _ = writeln!(io::stderr(), "error: {error:#}");
             Outcome::Failure.into()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn splits_a_command_line_and_appends_arguments() {
+        let command = CommandSpec::parse("uv run --project X fetch-subs", "fetch-subs")
+            .with(["--film".to_owned(), "Mandy (2018)".to_owned()]);
+        assert_eq!(command.program, "uv");
+        assert_eq!(
+            command.arguments,
+            [
+                "run",
+                "--project",
+                "X",
+                "fetch-subs",
+                "--film",
+                "Mandy (2018)"
+            ]
+        );
+        assert_eq!(
+            command.shown(),
+            "uv run --project X fetch-subs --film Mandy (2018)"
+        );
+    }
+
+    #[test]
+    fn an_empty_command_line_uses_the_default_program() {
+        assert_eq!(CommandSpec::parse("  ", "claude").program, "claude");
+        assert_eq!(
+            CommandSpec::parse("", "claude").arguments,
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn the_claude_prompt_starts_the_subs_skill_for_the_film() {
+        let prompt = claude_prompt("The Raid (2011)");
+        assert!(prompt.starts_with("/subs "));
+        assert!(prompt.contains("\"The Raid (2011)\""));
+    }
+
+    #[test]
+    fn reports_how_a_console_command_ended() {
+        let command = CommandSpec::parse("nope", "nope");
+        let missing = Err(io::Error::from(io::ErrorKind::NotFound));
+        let text = outcome("organize-films", "FILMDASH_ORGANIZE", &command, &missing);
+        assert!(text.starts_with("cannot start `nope`"));
+        assert!(text.contains("$FILMDASH_ORGANIZE"));
     }
 }

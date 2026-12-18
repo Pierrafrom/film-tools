@@ -123,6 +123,11 @@ pub enum Action {
     FetchSubs(String),
     /// Scan the library again.
     Rescan,
+    /// Run organize-films on the library (rename what just arrived).
+    Organize,
+    /// Start Claude on the `/subs` skill for this `Title (Year)`, whose
+    /// French subtitle search failed.
+    AskClaude(String),
 }
 
 /// What a table line is sorted by.
@@ -408,6 +413,7 @@ impl App {
                 self.table_state = TableState::default();
             }
             (KeyCode::Char('R'), _) => return Action::Rescan,
+            (KeyCode::Char('O'), _) => return Action::Organize,
             (_, Mode::Table) => return self.table_key(key.code),
             (_, Mode::Tree) => self.tree_key(key.code),
         }
@@ -428,6 +434,18 @@ impl App {
                     }
                     Some(RowRef::Unorganized(index)) => {
                         Action::Open(self.library.unorganized[index].path.clone())
+                    }
+                    None => Action::None,
+                };
+            }
+            KeyCode::Char('c') => {
+                return match self.selected_row() {
+                    Some(RowRef::Film(index)) if self.subtitle(index).is_missing() => {
+                        Action::AskClaude(self.library.films[index].key())
+                    }
+                    Some(_) => {
+                        self.message = Some("no failed subtitle search for this line".to_owned());
+                        Action::None
                     }
                     None => Action::None,
                 };
@@ -683,6 +701,29 @@ pub(crate) mod tests {
         ));
         assert_eq!(press(&mut app, KeyCode::Char('R')), Action::Rescan);
         assert_eq!(press(&mut app, KeyCode::Char('q')), Action::Quit);
+    }
+
+    #[test]
+    fn organize_works_from_both_screens() {
+        let mut app = sample_app();
+        assert_eq!(press(&mut app, KeyCode::Char('O')), Action::Organize);
+        press(&mut app, KeyCode::Char('t'));
+        assert_eq!(press(&mut app, KeyCode::Char('O')), Action::Organize);
+    }
+
+    #[test]
+    fn claude_is_offered_only_for_a_failed_subtitle_search() {
+        let mut app = sample_app();
+        // Le Doulos (French audio) needs nothing.
+        assert_eq!(press(&mut app, KeyCode::Char('c')), Action::None);
+        assert!(app.message.is_some());
+        // The Raid is missing its French subtitles.
+        press(&mut app, KeyCode::Down);
+        press(&mut app, KeyCode::Down);
+        assert_eq!(
+            press(&mut app, KeyCode::Char('c')),
+            Action::AskClaude("The Raid (2011)".to_owned())
+        );
     }
 
     #[test]

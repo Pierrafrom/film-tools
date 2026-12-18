@@ -34,24 +34,36 @@ there is one, else from audio track 1. `?` means not probed.
 
 ## Keys
 
-| Key             | Table                                                | Tree                          |
-| --------------- | ---------------------------------------------------- | ----------------------------- |
-| `↑` `↓` `j` `k` | Move (`PgUp` `PgDn` `Home` `End` too)                | Move                          |
-| `s` / `r`       | Sort by title, year, size, length, changed / reverse | Sort by size, name, date      |
-| `f`             | Filter: all, missing French subs, no nfo, flagged    |                               |
-| `/`             | Search titles (`Enter` keeps, `Esc` clears)          |                               |
-| `+` `-` `*` `d` |                                                      | Depth, all levels, hide files |
-| `t`             | Tree view                                            | Back to the table             |
-| `o`             | Open the folder in Explorer                          |                               |
-| `g`             | Run fetch-subs for the film, then rescan             |                               |
-| `R` / `q`       | Rescan / quit                                        | Rescan / quit                 |
+| Key             | Table                                                      | Tree                          |
+| --------------- | ---------------------------------------------------------- | ----------------------------- |
+| `↑` `↓` `j` `k` | Move (`PgUp` `PgDn` `Home` `End` too)                      | Move                          |
+| `s` / `r`       | Sort by title, year, size, length, changed / reverse       | Sort by size, name, date      |
+| `f`             | Filter: all, missing French subs, no nfo, flagged          |                               |
+| `/`             | Search titles (`Enter` keeps, `Esc` clears)                |                               |
+| `+` `-` `*` `d` |                                                            | Depth, all levels, hide files |
+| `t`             | Tree view                                                  | Back to the table             |
+| `o`             | Open the folder in Explorer                                |                               |
+| `g`             | Run fetch-subs for the film, then rescan                   |                               |
+| `c`             | Ask Claude about a film with no French subtitles (`/subs`) |                               |
+| `O`             | Organize the library (organize-films), then rescan         | Same                          |
+| `R` / `q`       | Rescan / quit                                              | Rescan / quit                 |
 
-`g` runs `$FILMDASH_FETCH_SUBS --film "Title (Year)"` (default `fetch-subs`)
-outside the dashboard, so fetch-subs can ask before applying. From a clone:
+Actions run outside the dashboard, so the tool can ask before it changes
+anything, then filmdash comes back and rescans:
+
+| Key | Runs                                                       | Override                                 |
+| --- | ---------------------------------------------------------- | ---------------------------------------- |
+| `g` | `fetch-subs --film "Title (Year)"`                         | `FILMDASH_FETCH_SUBS`                    |
+| `O` | `organize-films <library>` (previews the renames, asks)    | `FILMDASH_ORGANIZE`                      |
+| `c` | `claude "/subs …"` for a film whose subtitle search failed | `FILMDASH_CLAUDE`, `FILMDASH_CLAUDE_DIR` |
+
+Each override is a command line, split on spaces (a program on `PATH` plus
+simple flags). `FILMDASH_CLAUDE_DIR` is the folder Claude starts in: use the
+fetch-subs project so it loads that project's rules. From a clone:
 
 ```powershell
-[Environment]::SetEnvironmentVariable("FILMDASH_FETCH_SUBS",
-    "uv run --project C:\path\to\film-tools\python\fetch-subs fetch-subs", "User")
+[Environment]::SetEnvironmentVariable("FILMDASH_FETCH_SUBS", "fetch-subs", "User")
+[Environment]::SetEnvironmentVariable("FILMDASH_CLAUDE_DIR", "C:\path\to\film-tools\python\fetch-subs", "User")
 ```
 
 ## `filmdash tree`
