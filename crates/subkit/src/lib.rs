@@ -14,3 +14,4 @@ pub mod repair;
 pub mod split;
 pub mod srt;
 pub mod timestamp;
+pub mod timing;
