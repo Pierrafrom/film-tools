@@ -1,0 +1,57 @@
+# Python gate for each package, run only when that package (or this file)
+# changes. Same commands as the local gate in each package's CLAUDE.md.
+# Check the pinned action majors before reusing (actions/checkout,
+# astral-sh/setup-uv).
+name: CI (Python)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.filter.outputs.changes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            organize-films:
+              - 'python/organize-films/**'
+              - '.github/workflows/ci-python.yml'
+            fetch-subs:
+              - 'python/fetch-subs/**'
+              - 'python/organize-films/src/**'
+              - '.github/workflows/ci-python.yml'
+
+  quality:
+    needs: changes
+    if: needs.changes.outputs.packages != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.changes.outputs.packages) }}
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: python/${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      # Integration (ffmpeg) and live (OpenSubtitles quota) tests are
+      # deselected by the package's own pytest addopts.
+      - run: uv run pytest
+      - name: Dependency audit
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          uv export --frozen --no-emit-project --no-emit-local --format requirements-txt --no-hashes > audit-requirements.txt
+          uvx pip-audit -r audit-requirements.txt
