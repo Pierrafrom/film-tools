@@ -10,7 +10,7 @@ library.
 | `fetch-subs`     | Python               | Finds, syncs and embeds French subtitles (OpenSubtitles, ffsubsync, alass, ffmpeg) | [README](python/fetch-subs/README.md)                                            |
 | `subkit`         | Rust                 | Subtitle checks and fixes: encoding repair, dialogue split, lint, shift, stretch   | [README](crates/subkit/README.md), [spec](docs/specs/002-subkit/spec.md)         |
 | `film-watch`     | Rust                 | Watches the library and runs organize-films (then fetch-subs) on new downloads     | [README](crates/film-watch/README.md), [spec](docs/specs/003-film-watch/spec.md) |
-| `filmdash`       | Rust                 | Terminal dashboard of the library (sizes, codecs, subtitle status)                 | planned                                                                          |
+| `filmdash`       | Rust                 | Terminal dashboard of the library (sizes, codecs, subtitle status), `tree` listing | [README](crates/filmdash/README.md), [spec](docs/specs/004-filmdash/spec.md)     |
 
 ## Layout
 
