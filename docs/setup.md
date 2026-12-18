@@ -62,8 +62,7 @@ run that may have changed the library, with the library path appended:
 
 New films then get their subtitles without a separate command; films already
 settled are skipped in seconds. The run lock (R21d) refuses an overlapping
-run. Needs organize-films with `after_apply.py` (its `develop` branch from
-2026-12-15 on).
+run. Needs organize-films with `after_apply.py` (`main` since 2026-12-18).
 
 ## Explorer menu (optional)
 
