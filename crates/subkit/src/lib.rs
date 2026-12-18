@@ -8,7 +8,9 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
 pub mod cue;
+pub mod decode;
 mod markup;
+pub mod repair;
 pub mod split;
 pub mod srt;
 pub mod timestamp;
