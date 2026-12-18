@@ -46,6 +46,7 @@ flowchart TD
 | `planner.py`                 | Read-only `Plan` (no download, no write)                              |
 | `subtitle_file.py`           | Charset detection, SRT normalization, SDH and corruption ratios       |
 | `text_repair.py`             | Repair `œ` stored as a C1 control or typed `æ`; detect lost text      |
+| `cue_layout.py`              | Split a multi-speaker dialogue cue into one cue per speaker           |
 | `sync.py`, `sync_worker.py`  | Three-step sync check; ffsubsync runs in a child process              |
 | `mux.py`                     | ffmpeg stream copy into a temp file, ffprobe check, atomic replace    |
 | `state.py`                   | `state.json`, kept downloads, preserved originals                     |

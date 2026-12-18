@@ -22,7 +22,8 @@ SDH = "1\n00:00:01,000 --> 00:00:02,000\n[Musique]\n\n2\n00:00:03,000 --> 00:00:
 BAD = CLEAN.replace("Bonjour", "Ailleurs")
 LOST = CLEAN.replace("Bonjour", "Bonjo\ufffdr")
 NORMALIZED = (CLEAN + "\n").encode()
-CORRECTED = b"1\n00:00:01,500 --> 00:00:02,500\nBonjour\n"
+CORRECTED = b"1\n00:00:01,500 --> 00:00:02,500\nBonjour\n\n"
+DIALOGUE = "1\n00:00:01,000 --> 00:00:04,000\n- Bonjour ?\n- Salut, ça va bien.\n"
 
 
 def _candidate(file_id: int) -> Candidate:
@@ -176,6 +177,22 @@ def test_corrected_subtitle_keeps_original_aside(
     assert _srt(folder).read_bytes() == CORRECTED
     original = tmp_path / "state" / "originals" / folder.name / "1.srt"
     assert original.read_bytes() == NORMALIZED
+
+
+def test_dialogue_cue_is_embedded_one_cue_per_speaker(
+    folder: FilmFolder, state: StateStore, tmp_path: Path
+) -> None:
+    rig = Rig(downloader=FakeDownloader({1: DIALOGUE}))
+
+    outcome = rig.pipeline(state, tmp_path / "w").apply(
+        _source_plan(folder, 1), rig.budget
+    )
+
+    assert outcome.reason is Reason.EMBEDDED
+    assert "- Bonjour ?" in rig.sync.checked[0]
+    embedded = rig.muxer.embedded[0].decode("utf-8")
+    assert "\nBonjour ?\n\n2\n" in embedded
+    assert _srt(folder).read_bytes() == rig.muxer.embedded[0]
 
 
 def test_rejected_candidates_then_next_one(
