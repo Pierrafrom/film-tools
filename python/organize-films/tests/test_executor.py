@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import pytest
@@ -6,6 +7,11 @@ from conftest import BuildLibrary
 from organize_films.executor import PlanExecutor
 from organize_films.operations import DeletionReason, Plan, SkipReason
 from organize_films.planner import LibraryPlanner
+
+# OSError only keeps its `winerror` argument on Windows, where file locks exist.
+WINDOWS_ONLY = pytest.mark.skipif(
+    sys.platform != "win32", reason="winerror only exists on Windows"
+)
 
 
 def all_files(root: Path) -> set[str]:
@@ -164,6 +170,7 @@ def test_permission_error_without_a_lock_signature_is_a_real_failure(
     assert all_files(root) == {"locked.2001.mkv"}
 
 
+@WINDOWS_ONLY
 def test_file_locked_after_planning_is_reported_as_file_locked_not_an_error(
     build_library: BuildLibrary, monkeypatch: pytest.MonkeyPatch
 ) -> None:

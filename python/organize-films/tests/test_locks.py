@@ -1,9 +1,15 @@
 import os
+import sys
 from pathlib import Path
 
 import pytest
 
 from organize_films.locks import SHARING_VIOLATION_WINERROR, is_locked_for_writing
+
+# OSError only keeps its `winerror` argument on Windows, where file locks exist.
+WINDOWS_ONLY = pytest.mark.skipif(
+    sys.platform != "win32", reason="winerror only exists on Windows"
+)
 
 
 def test_unlocked_file_is_reported_as_free(tmp_path: Path) -> None:
@@ -13,6 +19,7 @@ def test_unlocked_file_is_reported_as_free(tmp_path: Path) -> None:
     assert is_locked_for_writing(target) is False
 
 
+@WINDOWS_ONLY
 def test_sharing_violation_is_reported_as_locked(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
