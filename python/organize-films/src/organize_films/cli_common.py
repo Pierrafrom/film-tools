@@ -1,4 +1,4 @@
-"""Behavior shared by every command of the package: library lookup, console setup."""
+"""Command-line helpers apart from argument parsing: library lookup, console setup."""
 
 import argparse
 import io

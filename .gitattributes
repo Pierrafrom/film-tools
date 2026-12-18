@@ -12,3 +12,4 @@
 *.srt text eol=lf
 *.sh text eol=lf
 Cargo.lock text eol=lf
+*.snap text eol=lf

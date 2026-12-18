@@ -30,9 +30,6 @@ flowchart LR
 | `cli.py`            | `organize-films`: argument parsing, confirmation prompt, exit codes                                               | no                        |
 | `after_apply.py`    | runs the optional `ORGANIZE_FILMS_AFTER_APPLY` command with the library path                                      | no (starts a process)     |
 | `cli_common.py`     | library lookup (argument, `$ORGANIZE_FILMS_LIBRARY`, fallback) and console encoding, shared by both commands      | no                        |
-| `show_cli.py`       | `show-films`: argument parsing and output                                                                         | no                        |
-| `filetree.py`       | `scan()` and the immutable `Node` (cumulative size, counts, children); never follows links                        | reads only                |
-| `tree_view.py`      | `TreeView` + `ViewOptions`: sorted tree or globally ranked list, size column rules, size formatting               | no                        |
 | `logging_config.py` | console handler + JSONL file handler, default log path                                                            | writes the log only       |
 | `constants.py`      | extensions, language codes and aliases, reserved folder names                                                     | no                        |
 | `quality.py`        | quality token vocabulary and `extract_quality()`                                                                  | no                        |
@@ -107,18 +104,6 @@ exit code to `1` — it is expected, and the next run picks the file up
 automatically once it is free. A destination that already exists on disk
 for another reason is still `DESTINATION_TAKEN`, reported and left alone
 like any other real conflict.
-
-### `show-films` is a second, independent read-only command
-
-It shares the package (and its `uv tool install`) with `organize-films` but
-nothing of the plan/execute pipeline: it only needs a size-aware picture of
-the disk. `filetree.scan()` builds an immutable `Node` tree once, with
-folder sizes computed bottom-up, and `TreeView` renders it. Scanning and
-rendering are separate so every option (`--sort`, `--sizes`, `--depth`,
-`--top`...) is a pure function of the tree, testable without a terminal.
-Symlinks and Windows junctions are listed but never followed: a link to
-another volume must not inflate the totals or loop forever. Like the rest of
-the package it never writes, so it is safe to run on a library mid-download.
 
 ### Log location
 
