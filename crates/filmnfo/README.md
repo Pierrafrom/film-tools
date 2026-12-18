@@ -36,6 +36,7 @@ filmnfo --dry-run                    # look every film up, show what would be wr
 filmnfo                              # preview, then ask before writing
 filmnfo --film "Drive (2011)"        # one film
 filmnfo --yes                        # write the unambiguous ones without asking
+filmnfo --film "Hard Boiled (1992)" --tmdb 11782   # settle an ambiguous film by its TMDB id
 filmnfo D:\Films --language en-US    # another library, English metadata
 ```
 
