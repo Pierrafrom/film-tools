@@ -16,12 +16,18 @@ pub enum AutostartError {
     /// `reg.exe` could not be started.
     #[error("cannot run reg.exe: {0}")]
     Io(#[from] io::Error),
+    /// Autostart uses the Windows registry.
+    #[error("install and uninstall need Windows")]
+    Unsupported,
     /// `reg.exe` refused the change.
     #[error("reg.exe failed: {0}")]
     Refused(String),
 }
 
 fn reg(arguments: &[&str]) -> Result<std::process::Output, AutostartError> {
+    if !cfg!(windows) {
+        return Err(AutostartError::Unsupported);
+    }
     Ok(Command::new("reg").args(arguments).output()?)
 }
 
@@ -99,7 +105,10 @@ pub fn uninstall() -> Result<bool, AutostartError> {
 ///
 /// [`AutostartError::Io`] when `reg.exe` cannot run.
 pub fn query() -> Result<Option<String>, AutostartError> {
-    let output = reg(&["query", RUN_KEY, "/v", VALUE_NAME])?;
+    let output = match reg(&["query", RUN_KEY, "/v", VALUE_NAME]) {
+        Err(AutostartError::Unsupported) => return Ok(None),
+        result => result?,
+    };
     if !output.status.success() {
         return Ok(None);
     }

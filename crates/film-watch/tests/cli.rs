@@ -11,7 +11,7 @@ fn exiting_with(code: i32) -> String {
     if cfg!(windows) {
         format!("cmd /c exit {code}")
     } else {
-        format!("sh -c 'exit {code}'")
+        format!(r#"sh -c "exit {code}""#)
     }
 }
 
@@ -75,7 +75,8 @@ fn once_runs_the_organizer_for_pending_entries() {
 fn once_reports_a_failed_organizer_with_exit_1() {
     let sandbox = Sandbox::new(&["New.Film.2024.1080p"]);
     sandbox.once(&exiting_with(3)).assert().code(1);
-    assert!(sandbox.log().contains(r#""status":"exit 3""#));
+    let log = sandbox.log();
+    assert!(log.contains(r#""status":"exit 3""#), "{log}");
 }
 
 #[test]
