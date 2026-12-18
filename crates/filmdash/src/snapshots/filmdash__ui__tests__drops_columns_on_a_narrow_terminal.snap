@@ -1,0 +1,13 @@
+---
+source: crates/filmdash/src/ui.rs
+expression: "draw(&sample_app(), 80, 9)"
+---
+"Title             Year Size      FR subs                  Flags                 "
+"Le Doulos         1962 3.73 GB   fr audio                                       "
+"Mandy             2018 7.45 GB   embedded                                       "
+"The Raid          2011 5.59 GB   missing                  no nfo                "
+"New.Film.2024.108      1.86 GB                            not organized         "
+"                                                                                "
+"                                                                                "
+"4 shown · 18.63 GB · sort title · filter all                                    "
+"s sort  r reverse  f filter  / search  t tree  o open  g fetch-subs  R rescan  q"

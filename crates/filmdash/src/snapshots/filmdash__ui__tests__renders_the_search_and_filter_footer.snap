@@ -1,0 +1,10 @@
+---
+source: crates/filmdash/src/ui.rs
+expression: "draw(&app, 120, 6)"
+---
+"Title                 Year Size      Length Res   Codec FR subs                  Changed          Flags                 "
+"The Raid              2011 5.59 GB   1h41   1080p h264  missing                  YYYY-MM-DD HH:MM no nfo                "
+"                                                                                                                        "
+"                                                                                                                        "
+"1 shown · 5.59 GB · sort title · filter missing fr subs · search "r"▏                                                   "
+"type to search · Enter keep · Esc clear                                                                                 "

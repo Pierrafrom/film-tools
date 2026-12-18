@@ -1,0 +1,20 @@
+---
+source: crates/filmdash/src/ui.rs
+expression: "draw(&app, 90, 16)"
+---
+"  18.63 GB YYYY-MM-DD HH:MM C:/Films\                                                     "
+"   7.45 GB YYYY-MM-DD HH:MM ├── Mandy (2018)\                                             "
+"   7.45 GB YYYY-MM-DD HH:MM │   ├── Mandy (2018).mkv                                      "
+"       1 B YYYY-MM-DD HH:MM │   └── Mandy (2018).nfo                                      "
+"   5.59 GB YYYY-MM-DD HH:MM ├── The Raid (2011)\                                          "
+"   5.59 GB YYYY-MM-DD HH:MM │   └── The Raid (2011).mkv                                   "
+"   3.73 GB YYYY-MM-DD HH:MM ├── Le Doulos (1962)\                                         "
+"   3.73 GB YYYY-MM-DD HH:MM │   ├── Le Doulos (1962).mkv                                  "
+"       1 B YYYY-MM-DD HH:MM │   └── x.nfo                                                 "
+"   1.86 GB YYYY-MM-DD HH:MM └── New.Film.2024.1080p\                                      "
+"   1.86 GB YYYY-MM-DD HH:MM     └── film.mkv                                              "
+"                                                                                          "
+"                                                                                          "
+"                                                                                          "
+"Total 18.63 GB · 6 file(s), 4 folder(s) · depth 2 · sort Size                             "
+"s sort  +/- depth  * all  d folders  t table  R rescan  q quit                            "
