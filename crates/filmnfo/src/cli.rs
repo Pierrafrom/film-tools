@@ -24,7 +24,7 @@ const MISSING_KEY_HELP: &str = "TMDB_API_KEY is not set. Create a free account o
 #[derive(Debug, Parser)]
 #[command(
     version,
-    after_help = "Examples:\n  filmnfo --dry-run                      preview the whole library\n  filmnfo --film \"Drive (2011)\"          one film\n  filmnfo --yes                          write the unambiguous ones without asking"
+    after_help = "Examples:\n  filmnfo --dry-run                      preview the whole library\n  filmnfo --film \"Drive (2011)\"          one film\n  filmnfo --yes                          write the unambiguous ones without asking\n  filmnfo --film \"Hard Boiled (1992)\" --tmdb 11782   settle an ambiguous film by its TMDB id"
 )]
 struct Cli {
     /// The library folder (default: `$ORGANIZE_FILMS_LIBRARY`, else the current folder).
@@ -32,6 +32,9 @@ struct Cli {
     /// Only this film, as `Title (Year)`.
     #[arg(long)]
     film: Option<String>,
+    /// Use this TMDB id for the film instead of searching (needs `--film`).
+    #[arg(long, requires = "film")]
+    tmdb: Option<u64>,
     /// Look the films up and show what would be written, write nothing.
     #[arg(long)]
     dry_run: bool,
@@ -166,6 +169,7 @@ fn execute(cli: &Cli) -> Result<Report> {
         is_dry_run: cli.dry_run,
         assume_yes: cli.yes,
         language: cli.language.clone(),
+        tmdb_id: cli.tmdb,
     };
     let mut terminal_chooser = TerminalChooser;
     let mut no_chooser = NeverChoose;

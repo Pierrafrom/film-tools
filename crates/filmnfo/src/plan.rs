@@ -19,6 +19,8 @@ pub struct Options {
     pub assume_yes: bool,
     /// Preferred metadata language, e.g. `fr-FR`.
     pub language: String,
+    /// Use this TMDB id for the (single) film instead of searching.
+    pub tmdb_id: Option<u64>,
 }
 
 /// Resolves an ambiguous match, usually by asking the user.
@@ -74,6 +76,28 @@ enum Step {
     Skip(&'static str),
 }
 
+/// The TMDB id to use, or the reason the film is skipped.
+fn pick_id(
+    database: &dyn MovieDatabase,
+    film: &FilmFolder,
+    options: &Options,
+    chooser: &mut dyn Chooser,
+) -> Result<Result<u64, &'static str>, TmdbError> {
+    if let Some(id) = options.tmdb_id {
+        return Ok(Ok(id));
+    }
+    let found = database.search(&film.title, film.year, &options.language)?;
+    Ok(match choose(&film.title, film.year, found) {
+        Match::Exact(candidate) => Ok(candidate.id),
+        Match::NotFound => Err("no match on TMDB"),
+        Match::Ambiguous(candidates) => match chooser.choose(film, &candidates) {
+            Some(index) if index < candidates.len() => Ok(candidates[index].id),
+            _ if options.assume_yes => Err("ambiguous: several films fit, --yes never guesses"),
+            _ => Err("ambiguous: several films fit, none chosen"),
+        },
+    })
+}
+
 fn plan_one(
     database: &dyn MovieDatabase,
     film: &FilmFolder,
@@ -86,21 +110,11 @@ fn plan_one(
     let Some(path) = film.nfo_path() else {
         return Ok(Step::Skip("no single video in the folder"));
     };
-    let found = database.search(&film.title, film.year, &options.language)?;
-    let picked = match choose(&film.title, film.year, found) {
-        Match::Exact(candidate) => candidate,
-        Match::NotFound => return Ok(Step::Skip("no match on TMDB")),
-        Match::Ambiguous(candidates) => match chooser.choose(film, &candidates) {
-            Some(index) if index < candidates.len() => candidates[index].clone(),
-            _ if options.assume_yes => {
-                return Ok(Step::Skip(
-                    "ambiguous: several films fit, --yes never guesses",
-                ));
-            }
-            _ => return Ok(Step::Skip("ambiguous: several films fit, none chosen")),
-        },
+    let id = match pick_id(database, film, options, chooser)? {
+        Ok(id) => id,
+        Err(reason) => return Ok(Step::Skip(reason)),
     };
-    let details = details_with_fallback(database, picked.id, &options.language)?;
+    let details = details_with_fallback(database, id, &options.language)?;
     Ok(Step::Plan(Box::new(Plan {
         film: film.clone(),
         path,
@@ -315,6 +329,7 @@ mod tests {
             is_dry_run,
             assume_yes,
             language: "fr-FR".to_owned(),
+            tmdb_id: None,
         }
     }
 
@@ -389,6 +404,33 @@ mod tests {
             twin.contains(">3</uniqueid>"),
             "the second candidate was chosen"
         );
+    }
+
+    #[test]
+    fn a_given_tmdb_id_settles_an_ambiguous_film_without_searching() {
+        let root = library();
+        let films: Vec<FilmFolder> = scan(root.path())
+            .unwrap()
+            .into_iter()
+            .filter(|film| film.title == "Twin")
+            .collect();
+        let chosen = Options {
+            tmdb_id: Some(3),
+            ..options(false, true)
+        };
+        let mut out = Vec::new();
+        let report = run_all(
+            &FakeDatabase,
+            &films,
+            &chosen,
+            &mut NeverChoose,
+            &mut |_| true,
+            &mut out,
+        )
+        .unwrap();
+        assert_eq!(report.written, 1);
+        let twin = fs::read_to_string(root.path().join("Twin (2000)/Twin (2000).nfo")).unwrap();
+        assert!(twin.contains("default=\"true\">3</uniqueid>"), "{twin}");
     }
 
     #[test]

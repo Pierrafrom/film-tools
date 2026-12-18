@@ -71,7 +71,9 @@ Output
 
 Command line
 
-- R5 `filmnfo [LIBRARY] [--film "Title (Year)"] [--dry-run] [--yes] [--language fr-FR]`; the library defaults to `$ORGANIZE_FILMS_LIBRARY`,
+- R5 `filmnfo [LIBRARY] [--film "Title (Year)"] [--dry-run] [--yes] [--language fr-FR] [--tmdb ID]`; `--tmdb`, only with `--film`,
+  uses that TMDB id instead of searching, to settle an ambiguous film
+  without a prompt; the library defaults to `$ORGANIZE_FILMS_LIBRARY`,
   then the current folder. Collection folders (`… (Collection)`) are
   entered like organize-films does.
 - R6 It shall print one line per film (`write`, `skip: has nfo`,
